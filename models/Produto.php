@@ -1,0 +1,64 @@
+<?php
+/**
+ * Model :: Produto
+ */
+require_once __DIR__ . '/../core/Model.php';
+
+class Produto extends Model {
+    protected string $table = 'produtos_paintflow';
+
+    public function getAtivos(): array {
+        return $this->findAll('ativo = 1', [], 'nome ASC');
+    }
+
+    public function findByEan(string $ean): ?array {
+        return $this->queryOne("SELECT * FROM {$this->table} WHERE ean13 = ? AND ativo = 1", [$ean]);
+    }
+
+    public function buscar(string $termo): array {
+        $like = "%{$termo}%";
+        return $this->query(
+            "SELECT * FROM {$this->table} WHERE ativo = 1 AND (nome LIKE ? OR sku LIKE ? OR ean13 LIKE ?) ORDER BY nome ASC",
+            [$like, $like, $like]
+        );
+    }
+
+    /**
+     * Retorna estoque atual consolidado por produto (soma de lotes ativos)
+     */
+    public function getEstoqueConsolidado(): array {
+        return $this->query("
+            SELECT p.*, IFNULL(SUM(l.qtd_atual), 0) AS estoque_atual,
+                   IFNULL(SUM(l.qtd_atual * l.valor_compra), 0) AS valor_estoque,
+                   MIN(l.validade) AS proxima_validade
+            FROM produtos_paintflow p
+            LEFT JOIN lotes_paintflow l ON l.produto_id = p.id AND l.ativo = 1 AND l.qtd_atual > 0
+            WHERE p.ativo = 1
+            GROUP BY p.id
+            ORDER BY p.nome ASC
+        ");
+    }
+
+    /**
+     * Itens em ruptura (estoque < estoque mínimo)
+     */
+    public function getRuptura(): array {
+        return $this->query("
+            SELECT p.*, IFNULL(SUM(l.qtd_atual), 0) AS estoque_atual
+            FROM produtos_paintflow p
+            LEFT JOIN lotes_paintflow l ON l.produto_id = p.id AND l.ativo = 1 AND l.qtd_atual > 0
+            WHERE p.ativo = 1
+            GROUP BY p.id
+            HAVING estoque_atual <= p.estoque_min
+            ORDER BY estoque_atual ASC
+        ");
+    }
+
+    /**
+     * Validação de EAN (8, 13 ou 14 dígitos)
+     */
+    public static function validarEan(?string $ean): bool {
+        if (empty($ean)) return true; // EAN é opcional
+        return (bool) preg_match('/^\d{8}$|^\d{13}$|^\d{14}$/', $ean);
+    }
+}

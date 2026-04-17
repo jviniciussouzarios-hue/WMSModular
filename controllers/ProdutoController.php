@@ -1,0 +1,124 @@
+<?php
+/**
+ * Controller :: Produto
+ */
+require_once __DIR__ . '/../models/Produto.php';
+
+class ProdutoController extends Controller {
+
+    public function index(): void {
+        $this->requireAuth();
+        $model = new Produto();
+        $produtos = $model->getEstoqueConsolidado();
+        $this->render('produtos/index', [
+            'produtos'  => $produtos,
+            'pageTitle' => 'Produtos',
+        ]);
+    }
+
+    public function create(): void {
+        $this->requireAuth();
+        $this->render('produtos/form', [
+            'produto'   => null,
+            'pageTitle' => 'Novo Produto',
+        ]);
+    }
+
+    public function store(): void {
+        $this->requireAuth();
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            $this->redirect('/WMSModular/?page=produtos');
+            return;
+        }
+
+        $ean = trim($_POST['ean13'] ?? '');
+        if (!Produto::validarEan($ean ?: null)) {
+            $this->flash('danger', 'Código EAN inválido. Use 8, 13 ou 14 dígitos numéricos.');
+            $this->redirect('/WMSModular/?page=produtos&action=create');
+            return;
+        }
+
+        $model = new Produto();
+        $id = $model->insert([
+            'ean13'           => $ean ?: null,
+            'nome'            => trim($_POST['nome']),
+            'sku'             => trim($_POST['sku'] ?? ''),
+            'categoria'       => trim($_POST['categoria'] ?? ''),
+            'unidade'         => trim($_POST['unidade'] ?? 'Un'),
+            'estoque_min'     => (int)($_POST['estoque_min'] ?? 0),
+            'valor_referencia'=> (float)($_POST['valor_referencia'] ?? 0),
+        ]);
+
+        $this->audit('create', 'produto', $id, json_encode($_POST));
+        $this->flash('success', 'Produto cadastrado com sucesso!');
+        $this->redirect('/WMSModular/?page=produtos');
+    }
+
+    public function edit(): void {
+        $this->requireAuth();
+        $id = (int)($_GET['id'] ?? 0);
+        $model = new Produto();
+        $produto = $model->findById($id);
+
+        if (!$produto) {
+            $this->flash('danger', 'Produto não encontrado.');
+            $this->redirect('/WMSModular/?page=produtos');
+            return;
+        }
+
+        $this->render('produtos/form', [
+            'produto'   => $produto,
+            'pageTitle' => 'Editar Produto',
+        ]);
+    }
+
+    public function update(): void {
+        $this->requireAuth();
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            $this->redirect('/WMSModular/?page=produtos');
+            return;
+        }
+
+        $id  = (int)($_POST['id'] ?? 0);
+        $ean = trim($_POST['ean13'] ?? '');
+
+        if (!Produto::validarEan($ean ?: null)) {
+            $this->flash('danger', 'Código EAN inválido.');
+            $this->redirect("/WMSModular/?page=produtos&action=edit&id={$id}");
+            return;
+        }
+
+        $model = new Produto();
+        $model->update($id, [
+            'ean13'           => $ean ?: null,
+            'nome'            => trim($_POST['nome']),
+            'sku'             => trim($_POST['sku'] ?? ''),
+            'categoria'       => trim($_POST['categoria'] ?? ''),
+            'unidade'         => trim($_POST['unidade'] ?? 'Un'),
+            'estoque_min'     => (int)($_POST['estoque_min'] ?? 0),
+            'valor_referencia'=> (float)($_POST['valor_referencia'] ?? 0),
+        ]);
+
+        $this->audit('update', 'produto', $id, json_encode($_POST));
+        $this->flash('success', 'Produto atualizado com sucesso!');
+        $this->redirect('/WMSModular/?page=produtos');
+    }
+
+    public function delete(): void {
+        $this->requireAuth();
+        $id = (int)($_GET['id'] ?? 0);
+        $model = new Produto();
+        $model->softDelete($id);
+        $this->audit('delete', 'produto', $id);
+        $this->flash('success', 'Produto removido.');
+        $this->redirect('/WMSModular/?page=produtos');
+    }
+
+    /** AJAX: busca produto por EAN */
+    public function buscarEan(): void {
+        $ean = trim($_GET['ean'] ?? '');
+        $model = new Produto();
+        $produto = $model->findByEan($ean);
+        $this->json($produto ?: ['error' => 'Produto não encontrado']);
+    }
+}
