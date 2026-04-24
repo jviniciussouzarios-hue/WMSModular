@@ -14,7 +14,7 @@ CREATE TABLE IF NOT EXISTS `usuarios_paintflow` (
   `ativo` TINYINT(1) NOT NULL DEFAULT 1,
   `criado_em` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
-  UNIQUE KEY `uk_login` (`login`)
+  UNIQUE KEY `uk_login_paintflow` (`login`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- 2. Produtos
@@ -30,7 +30,7 @@ CREATE TABLE IF NOT EXISTS `produtos_paintflow` (
   `ativo` TINYINT(1) NOT NULL DEFAULT 1,
   `criado_em` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
-  UNIQUE KEY `uk_ean` (`ean13`)
+  UNIQUE KEY `uk_ean_paintflow` (`ean13`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- 3. Lotes (Coração FEFO)
@@ -46,9 +46,9 @@ CREATE TABLE IF NOT EXISTS `lotes_paintflow` (
   `ativo` TINYINT(1) NOT NULL DEFAULT 1,
   `criado_em` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
-  KEY `idx_produto` (`produto_id`),
-  KEY `idx_validade` (`validade`),
-  CONSTRAINT `fk_lote_produto` FOREIGN KEY (`produto_id`) REFERENCES `produtos_paintflow` (`id`) ON UPDATE CASCADE
+  KEY `idx_produto_paintflow` (`produto_id`),
+  KEY `idx_validade_paintflow` (`validade`),
+  CONSTRAINT `fk_lote_produto_paintflow` FOREIGN KEY (`produto_id`) REFERENCES `produtos_paintflow` (`id`) ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- 4. Movimentacoes (Audit Trail)
@@ -61,10 +61,10 @@ CREATE TABLE IF NOT EXISTS `movimentacoes_paintflow` (
   `usuario_id` INT(11) NOT NULL,
   `criado_em` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
-  KEY `idx_lote` (`lote_id`),
-  KEY `idx_usuario` (`usuario_id`),
-  CONSTRAINT `fk_mov_lote` FOREIGN KEY (`lote_id`) REFERENCES `lotes_paintflow` (`id`) ON UPDATE CASCADE,
-  CONSTRAINT `fk_mov_user` FOREIGN KEY (`usuario_id`) REFERENCES `usuarios_paintflow` (`id`) ON UPDATE CASCADE
+  KEY `idx_lote_paintflow` (`lote_id`),
+  KEY `idx_usuario_mov_paintflow` (`usuario_id`),
+  CONSTRAINT `fk_mov_lote_paintflow` FOREIGN KEY (`lote_id`) REFERENCES `lotes_paintflow` (`id`) ON UPDATE CASCADE,
+  CONSTRAINT `fk_mov_user_paintflow` FOREIGN KEY (`usuario_id`) REFERENCES `usuarios_paintflow` (`id`) ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- 5. Alertas
@@ -76,7 +76,7 @@ CREATE TABLE IF NOT EXISTS `alertas_paintflow` (
   `lido` TINYINT(1) NOT NULL DEFAULT 0,
   `criado_em` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
-  KEY `idx_tipo` (`tipo`)
+  KEY `idx_tipo_paintflow` (`tipo`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- 6. Fechamentos de Inventario
@@ -89,8 +89,8 @@ CREATE TABLE IF NOT EXISTS `fechamentos_paintflow` (
   `usuario_id` INT(11) NOT NULL,
   `criado_em` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
-  KEY `idx_data` (`data_fechamento`),
-  CONSTRAINT `fk_fech_user` FOREIGN KEY (`usuario_id`) REFERENCES `usuarios_paintflow` (`id`) ON UPDATE CASCADE
+  KEY `idx_data_paintflow` (`data_fechamento`),
+  CONSTRAINT `fk_fech_user_paintflow` FOREIGN KEY (`usuario_id`) REFERENCES `usuarios_paintflow` (`id`) ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- 7. Audit Log (Imutavel)
@@ -104,8 +104,8 @@ CREATE TABLE IF NOT EXISTS `audit_log_paintflow` (
   `ip` VARCHAR(45) DEFAULT NULL,
   `criado_em` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
-  KEY `idx_entidade` (`entidade`, `entidade_id`),
-  KEY `idx_usuario` (`usuario_id`)
+  KEY `idx_entidade_paintflow` (`entidade`, `entidade_id`),
+  KEY `idx_usuario_audit_paintflow` (`usuario_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- ============================================================

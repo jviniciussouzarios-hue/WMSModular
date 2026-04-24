@@ -16,13 +16,13 @@ CREATE TABLE IF NOT EXISTS `localizacoes_paintflow` (
   `ativo` TINYINT(1) NOT NULL DEFAULT 1,
   `criado_em` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
-  UNIQUE KEY `uk_endereco` (`filial`, `armazem`, `tipo`, `rua`, `prateleira`, `posicao`)
+  UNIQUE KEY `uk_endereco_paintflow` (`filial`, `armazem`, `tipo`, `rua`, `prateleira`, `posicao`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- 2. Campos novos em Lotes (Kardex)
 -- Usar procedure para evitar erro se coluna já existir
 DELIMITER //
-CREATE PROCEDURE _migration_kardex_v2()
+CREATE PROCEDURE _migration_kardex_v2_paintflow()
 BEGIN
     -- Lotes: localizacao_id
     IF NOT EXISTS (SELECT 1 FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'lotes_paintflow' AND COLUMN_NAME = 'localizacao_id') THEN
@@ -68,8 +68,8 @@ BEGIN
 END //
 DELIMITER ;
 
-CALL _migration_kardex_v2();
-DROP PROCEDURE IF EXISTS _migration_kardex_v2;
+CALL _migration_kardex_v2_paintflow();
+DROP PROCEDURE IF EXISTS _migration_kardex_v2_paintflow;
 
 -- 3. Seed: Localizações de exemplo
 INSERT IGNORE INTO `localizacoes_paintflow` (`filial`, `armazem`, `tipo`, `rua`, `prateleira`, `posicao`, `capacidade`) VALUES
