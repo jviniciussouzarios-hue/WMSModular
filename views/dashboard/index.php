@@ -155,7 +155,7 @@ $isHoje = ($filtro_de === $hoje && $filtro_ate === $hoje);
             <?php else: ?>
             <div class="donut-container">
                 <div class="donut-canvas-wrap">
-                    <canvas id="chartDonut" style="width:160px;height:160px;"></canvas>
+                    <canvas id="chartDonut"></canvas>
                 </div>
                 <div class="donut-legend" id="donutLegend"></div>
             </div>

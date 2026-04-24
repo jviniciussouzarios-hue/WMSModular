@@ -43,6 +43,9 @@ $initials    = strtoupper(substr($userNome, 0, 2));
             <a href="/WMSModular/?page=lotes&action=gantt" class="nav-item <?= ($currentPage === 'lotes' && ($_GET['action'] ?? '') === 'gantt') ? 'active' : '' ?>">
                 <span class="nav-icon">📅</span> Gantt Validade
             </a>
+            <a href="/WMSModular/?page=localizacoes" class="nav-item <?= $currentPage === 'localizacoes' ? 'active' : '' ?>">
+                <span class="nav-icon">📍</span> Localizações
+            </a>
 
             <?php if ($userNivel === 'master'): ?>
             <div class="sidebar-section" style="padding-left:0; margin-top:12px;">Administração</div>

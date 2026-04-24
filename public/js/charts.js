@@ -1,6 +1,7 @@
 /**
  * WMSModular :: Charts.js
  * Gráficos Canvas nativos (sem dependências externas)
+ * Corrigido: reset de transform antes de cada draw para evitar acúmulo de scale
  */
 
 class BarChart {
@@ -19,8 +20,22 @@ class BarChart {
             values2: options.values2 || [],
             ...options
         };
-        this.padding = { top: 20, right: 20, bottom: 40, left: 60 };
+        this.padding = { top: 24, right: 24, bottom: 44, left: 64 };
+        this.dpr = window.devicePixelRatio || 1;
+        this.setupCanvas();
         this.animate();
+    }
+
+    setupCanvas() {
+        const rect = this.canvas.parentElement.getBoundingClientRect();
+        const w = rect.width;
+        const h = rect.height || 260;
+        this.canvas.width = w * this.dpr;
+        this.canvas.height = h * this.dpr;
+        this.canvas.style.width = w + 'px';
+        this.canvas.style.height = h + 'px';
+        this.logicalW = w;
+        this.logicalH = h;
     }
 
     animate() {
@@ -37,12 +52,12 @@ class BarChart {
 
     draw(progress = 1) {
         const c = this.ctx;
-        const w = this.canvas.width = this.canvas.offsetWidth * 2;
-        const h = this.canvas.height = this.canvas.offsetHeight * 2;
-        c.scale(2, 2);
-        const cw = w / 2;
-        const ch = h / 2;
+        const cw = this.logicalW;
+        const ch = this.logicalH;
 
+        // Reset transform and apply DPR scale
+        c.setTransform(1, 0, 0, 1, 0, 0);
+        c.scale(this.dpr, this.dpr);
         c.clearRect(0, 0, cw, ch);
 
         const p = this.padding;
@@ -51,29 +66,45 @@ class BarChart {
         const vals = this.options.values;
         const vals2 = this.options.values2;
         const labels = this.options.labels;
+
+        if (!vals.length) return;
+
         const max = Math.max(...vals, ...vals2, 1) * 1.15;
         const barCount = vals.length;
         const groupWidth = chartW / barCount;
-        const barWidth = vals2.length > 0 ? groupWidth * 0.35 : groupWidth * 0.55;
-        const gap = (groupWidth - (vals2.length > 0 ? barWidth * 2 + 4 : barWidth)) / 2;
+        const hasDual = vals2.length > 0 && vals2.some(v => v > 0);
+        const barWidth = hasDual ? Math.min(groupWidth * 0.32, 40) : Math.min(groupWidth * 0.55, 50);
+        const gap = hasDual
+            ? (groupWidth - barWidth * 2 - 6) / 2
+            : (groupWidth - barWidth) / 2;
 
         // Grid lines
         c.strokeStyle = 'rgba(30, 58, 95, 0.3)';
         c.lineWidth = 0.5;
-        for (let i = 0; i <= 4; i++) {
-            const y = p.top + (chartH / 4) * i;
+        const gridSteps = 4;
+        for (let i = 0; i <= gridSteps; i++) {
+            const y = p.top + (chartH / gridSteps) * i;
             c.beginPath();
             c.moveTo(p.left, y);
             c.lineTo(p.left + chartW, y);
             c.stroke();
 
             // Y labels
-            const val = max - (max / 4) * i;
+            const val = max - (max / gridSteps) * i;
             c.fillStyle = '#64748b';
-            c.font = '10px Inter';
+            c.font = '11px Inter, sans-serif';
             c.textAlign = 'right';
-            c.fillText(this.formatYLabel(val), p.left - 8, y + 3);
+            c.textBaseline = 'middle';
+            c.fillText(this.formatYLabel(val), p.left - 10, y);
         }
+
+        // Baseline
+        c.strokeStyle = 'rgba(30, 58, 95, 0.5)';
+        c.lineWidth = 1;
+        c.beginPath();
+        c.moveTo(p.left, p.top + chartH);
+        c.lineTo(p.left + chartW, p.top + chartH);
+        c.stroke();
 
         // Bars
         vals.forEach((val, i) => {
@@ -81,40 +112,67 @@ class BarChart {
             const x = p.left + i * groupWidth + gap;
             const y = p.top + chartH - barH;
 
-            // Gradient
+            // Primary bar gradient
             const grad = c.createLinearGradient(x, y, x, p.top + chartH);
             grad.addColorStop(0, this.options.barColor);
-            grad.addColorStop(1, this.hexToRGBA(this.options.barColor, 0.3));
+            grad.addColorStop(1, this.hexToRGBA(this.options.barColor, 0.2));
             c.fillStyle = grad;
-            c.beginPath();
-            c.roundRect(x, y, barWidth, barH, [3, 3, 0, 0]);
+
+            this.roundRect(c, x, y, barWidth, barH, 4);
             c.fill();
 
+            // Primary Data Label
+            if (progress > 0.8 && val > 0) {
+                c.fillStyle = '#f1f5f9';
+                c.font = '600 11px Inter, sans-serif';
+                c.textAlign = 'center';
+                c.textBaseline = 'bottom';
+                c.globalAlpha = (progress - 0.8) * 5;
+                c.fillText(this.formatYLabel(val), x + barWidth / 2, y - 4);
+                c.globalAlpha = 1;
+            }
+
             // Second bar (if exists)
-            if (vals2[i] !== undefined) {
+            if (hasDual && vals2[i] !== undefined && vals2[i] > 0) {
                 const barH2 = (vals2[i] / max) * chartH * progress;
-                const x2 = x + barWidth + 4;
+                const x2 = x + barWidth + 6;
                 const y2 = p.top + chartH - barH2;
                 const grad2 = c.createLinearGradient(x2, y2, x2, p.top + chartH);
                 grad2.addColorStop(0, this.options.barColor2);
-                grad2.addColorStop(1, this.hexToRGBA(this.options.barColor2, 0.3));
+                grad2.addColorStop(1, this.hexToRGBA(this.options.barColor2, 0.2));
                 c.fillStyle = grad2;
-                c.beginPath();
-                c.roundRect(x2, y2, barWidth, barH2, [3, 3, 0, 0]);
+                this.roundRect(c, x2, y2, barWidth, barH2, 4);
                 c.fill();
+
+                // Secondary Data Label
+                if (progress > 0.8) {
+                    c.fillStyle = '#f1f5f9';
+                    c.font = '600 11px Inter, sans-serif';
+                    c.textAlign = 'center';
+                    c.textBaseline = 'bottom';
+                    c.globalAlpha = (progress - 0.8) * 5;
+                    c.fillText(this.formatYLabel(vals2[i]), x2 + barWidth / 2, y2 - 4);
+                    c.globalAlpha = 1;
+                }
             }
 
             // X labels
-            c.fillStyle = '#64748b';
-            c.font = '10px Inter';
+            c.fillStyle = '#94a3b8';
+            c.font = '11px Inter, sans-serif';
             c.textAlign = 'center';
-            c.fillText(labels[i] || '', p.left + i * groupWidth + groupWidth / 2, ch - p.bottom + 16);
+            c.textBaseline = 'top';
+            const labelX = hasDual
+                ? p.left + i * groupWidth + gap + barWidth + 3
+                : p.left + i * groupWidth + groupWidth / 2;
+            c.fillText(labels[i] || '', labelX, p.top + chartH + 8);
         });
 
         // Line overlay
         if (this.options.showLine && vals.length > 1) {
             c.strokeStyle = this.options.lineColor;
             c.lineWidth = 2;
+            c.lineJoin = 'round';
+            c.lineCap = 'round';
             c.beginPath();
             vals.forEach((val, i) => {
                 const x = p.left + i * groupWidth + groupWidth / 2;
@@ -130,10 +188,28 @@ class BarChart {
                 const y = p.top + chartH - (val / max) * chartH * progress;
                 c.fillStyle = this.options.lineColor;
                 c.beginPath();
-                c.arc(x, y, 3, 0, Math.PI * 2);
+                c.arc(x, y, 4, 0, Math.PI * 2);
+                c.fill();
+                c.fillStyle = '#111827';
+                c.beginPath();
+                c.arc(x, y, 2, 0, Math.PI * 2);
                 c.fill();
             });
         }
+    }
+
+    roundRect(ctx, x, y, w, h, r) {
+        if (h <= 0) return;
+        r = Math.min(r, h / 2, w / 2);
+        ctx.beginPath();
+        ctx.moveTo(x + r, y);
+        ctx.lineTo(x + w - r, y);
+        ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+        ctx.lineTo(x + w, y + h);
+        ctx.lineTo(x, y + h);
+        ctx.lineTo(x, y + r);
+        ctx.quadraticCurveTo(x, y, x + r, y);
+        ctx.closePath();
     }
 
     formatYLabel(val) {
@@ -157,7 +233,19 @@ class DonutChart {
         this.ctx = this.canvas.getContext('2d');
         this.data = data; // [{label, value, color}]
         this.options = options;
+        this.dpr = window.devicePixelRatio || 1;
+        this.setupCanvas();
         this.animate();
+    }
+
+    setupCanvas() {
+        const wrap = this.canvas.parentElement;
+        const size = Math.min(wrap.offsetWidth, wrap.offsetHeight) || 160;
+        this.canvas.width = size * this.dpr;
+        this.canvas.height = size * this.dpr;
+        this.canvas.style.width = size + 'px';
+        this.canvas.style.height = size + 'px';
+        this.logicalSize = size;
     }
 
     animate() {
@@ -174,47 +262,72 @@ class DonutChart {
 
     draw(progress = 1) {
         const c = this.ctx;
-        const w = this.canvas.width = this.canvas.offsetWidth * 2;
-        const h = this.canvas.height = this.canvas.offsetHeight * 2;
-        c.scale(2, 2);
-        const cw = w / 2;
-        const ch = h / 2;
+        const size = this.logicalSize;
 
-        c.clearRect(0, 0, cw, ch);
+        // Reset transform and apply DPR scale
+        c.setTransform(1, 0, 0, 1, 0, 0);
+        c.scale(this.dpr, this.dpr);
+        c.clearRect(0, 0, size, size);
 
-        const cx = cw / 2;
-        const cy = ch / 2;
-        const radius = Math.min(cw, ch) / 2 - 10;
-        const inner = radius * 0.62;
+        const cx = size / 2;
+        const cy = size / 2;
+        const radius = (size / 2) - 8;
+        const inner = radius * 0.60;
         const total = this.data.reduce((s, d) => s + d.value, 0) || 1;
+        const gap = 0.02; // Small gap between slices
 
         let startAngle = -Math.PI / 2;
 
         this.data.forEach((item) => {
             const sliceAngle = (item.value / total) * Math.PI * 2 * progress;
+            if (sliceAngle < 0.001) return;
+
+            const actualStart = startAngle + gap / 2;
+            const actualEnd = startAngle + sliceAngle - gap / 2;
+
             c.beginPath();
-            c.moveTo(cx, cy);
-            c.arc(cx, cy, radius, startAngle, startAngle + sliceAngle);
+            c.arc(cx, cy, radius, actualStart, actualEnd);
+            c.arc(cx, cy, inner, actualEnd, actualStart, true);
             c.closePath();
             c.fillStyle = item.color;
             c.fill();
+
             startAngle += sliceAngle;
         });
 
-        // Inner circle (donut hole)
+        // Inner shadow for depth
+        const innerGrad = c.createRadialGradient(cx, cy, inner - 4, cx, cy, inner + 4);
+        innerGrad.addColorStop(0, 'rgba(17, 24, 39, 0)');
+        innerGrad.addColorStop(1, 'rgba(0, 0, 0, 0.15)');
+        c.beginPath();
+        c.arc(cx, cy, inner + 4, 0, Math.PI * 2);
+        c.arc(cx, cy, inner - 4, 0, Math.PI * 2, true);
+        c.closePath();
+        c.fillStyle = innerGrad;
+        c.fill();
+
+        // Inner circle (donut hole) — match card background
         c.beginPath();
         c.arc(cx, cy, inner, 0, Math.PI * 2);
         c.fillStyle = '#111827';
         c.fill();
 
         // Center text
-        c.fillStyle = '#f1f5f9';
-        c.font = 'bold 16px Inter';
-        c.textAlign = 'center';
-        c.textBaseline = 'middle';
-        c.fillText(this.options.centerText || '', cx, cy - 6);
-        c.font = '10px Inter';
-        c.fillStyle = '#64748b';
-        c.fillText(this.options.centerSub || '', cx, cy + 12);
+        if (progress > 0.5) {
+            const textAlpha = Math.min((progress - 0.5) * 2, 1);
+            c.globalAlpha = textAlpha;
+
+            c.fillStyle = '#f1f5f9';
+            c.font = `bold ${Math.round(size * 0.12)}px Inter, sans-serif`;
+            c.textAlign = 'center';
+            c.textBaseline = 'middle';
+            c.fillText(this.options.centerText || '', cx, cy - 6);
+
+            c.font = `${Math.round(size * 0.07)}px Inter, sans-serif`;
+            c.fillStyle = '#64748b';
+            c.fillText(this.options.centerSub || '', cx, cy + 14);
+
+            c.globalAlpha = 1;
+        }
     }
 }

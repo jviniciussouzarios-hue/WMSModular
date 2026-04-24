@@ -40,13 +40,16 @@ class ProdutoController extends Controller {
 
         $model = new Produto();
         $id = $model->insert([
-            'ean13'           => $ean ?: null,
-            'nome'            => trim($_POST['nome']),
-            'sku'             => trim($_POST['sku'] ?? ''),
-            'categoria'       => trim($_POST['categoria'] ?? ''),
-            'unidade'         => trim($_POST['unidade'] ?? 'Un'),
-            'estoque_min'     => (int)($_POST['estoque_min'] ?? 0),
-            'valor_referencia'=> (float)($_POST['valor_referencia'] ?? 0),
+            'ean13'              => $ean ?: null,
+            'ident_export'       => trim($_POST['ident_export'] ?? '') ?: null,
+            'nome'               => trim($_POST['nome']),
+            'sku'                => trim($_POST['sku'] ?? ''),
+            'categoria'          => trim($_POST['categoria'] ?? ''),
+            'unidade'            => trim($_POST['unidade'] ?? 'Un'),
+            'unidade_2'          => trim($_POST['unidade_2'] ?? '') ?: null,
+            'fator_conversao_um2'=> !empty($_POST['fator_conversao_um2']) ? (float)$_POST['fator_conversao_um2'] : null,
+            'estoque_min'        => (int)($_POST['estoque_min'] ?? 0),
+            'valor_referencia'   => (float)($_POST['valor_referencia'] ?? 0),
         ]);
 
         $this->audit('create', 'produto', $id, json_encode($_POST));
@@ -90,13 +93,16 @@ class ProdutoController extends Controller {
 
         $model = new Produto();
         $model->update($id, [
-            'ean13'           => $ean ?: null,
-            'nome'            => trim($_POST['nome']),
-            'sku'             => trim($_POST['sku'] ?? ''),
-            'categoria'       => trim($_POST['categoria'] ?? ''),
-            'unidade'         => trim($_POST['unidade'] ?? 'Un'),
-            'estoque_min'     => (int)($_POST['estoque_min'] ?? 0),
-            'valor_referencia'=> (float)($_POST['valor_referencia'] ?? 0),
+            'ean13'              => $ean ?: null,
+            'ident_export'       => trim($_POST['ident_export'] ?? '') ?: null,
+            'nome'               => trim($_POST['nome']),
+            'sku'                => trim($_POST['sku'] ?? ''),
+            'categoria'          => trim($_POST['categoria'] ?? ''),
+            'unidade'            => trim($_POST['unidade'] ?? 'Un'),
+            'unidade_2'          => trim($_POST['unidade_2'] ?? '') ?: null,
+            'fator_conversao_um2'=> !empty($_POST['fator_conversao_um2']) ? (float)$_POST['fator_conversao_um2'] : null,
+            'estoque_min'        => (int)($_POST['estoque_min'] ?? 0),
+            'valor_referencia'   => (float)($_POST['valor_referencia'] ?? 0),
         ]);
 
         $this->audit('update', 'produto', $id, json_encode($_POST));

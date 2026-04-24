@@ -1,107 +1,65 @@
-<h1 align="center">
-  <br>
-  📦 WMSModular Enterprise
-  <br>
-</h1>
+# WMSModular — Warehouse Management System
 
-<h4 align="center">Sistema de Gestão de Armazém de Alta Performance com Motor FEFO e Controle de Perecibilidade</h4>
+WMSModular é um sistema de gerenciamento de armazéns (WMS - Warehouse Management System) desenvolvido para oferecer controle total sobre inventário, lotes, validades (FEFO) e posições de estoque, com uma interface "Enterprise Dark" moderna e focada em performance.
 
-<p align="center">
-  <a href="#proposta"><img src="https://img.shields.io/badge/PHP-8.2+-777BB4.svg?style=flat-square&logo=php" alt="PHP Version"></a>
-  <a href="#proposta"><img src="https://img.shields.io/badge/MySQL-8.0+-4479A1.svg?style=flat-square&logo=mysql" alt="MySQL Version"></a>
-  <a href="#design"><img src="https://img.shields.io/badge/UI-Enterprise_Dark-111827.svg?style=flat-square" alt="Enterprise Dark UI"></a>
-  <a href="#licença"><img src="https://img.shields.io/badge/License-MIT-blue.svg?style=flat-square" alt="License"></a>
-</p>
+## 🚀 Como Usar (Roadmap)
 
-<p align="center">
-  <a href="#sobre">Sobre o Projeto</a> •
-  <a href="#funcionalidades">Funcionalidades</a> •
-  <a href="#tecnologias">Tecnologias</a> •
-  <a href="#instalação">Instalação</a> •
-  <a href="#diferenciais">Diferenciais</a>
-</p>
+Siga os passos abaixo para configurar e começar a utilizar o sistema:
+
+### 1. Configuração de Localizações (Mapeamento do Armazém)
+Antes de receber produtos, é essencial mapear o seu armazém.
+- Acesse **Operações > Localizações**.
+- Clique em **+ Nova Localização** para cadastrar os endereços físicos do seu estoque.
+- **Tipos de Área:**
+  - **Chão (🏗️)**: Áreas de blocado, pallets no chão.
+  - **Aéreo (✈️)**: Estruturas de porta-pallet (níveis superiores).
+  - **Mezanino (🔼)**: Áreas suspensas.
+  - **Doca (🚛)**: Áreas de recebimento e expedição.
+  - **Externo (🌐)**: Pátio ou áreas fora do galpão principal.
+- *Dica:* Crie as localizações no padrão hierárquico: Filial > Armazém > Rua > Prateleira > Posição.
+
+### 2. Cadastro de Produtos (SKU Master)
+Com o armazém mapeado, cadastre os itens.
+- Acesse **Operações > Produtos**.
+- Clique em **+ Novo Produto**.
+- Preencha o código de barras (EAN), código interno (SKU) e identificações para exportação (integrações).
+- Defina a categoria, unidade de medida principal e o **Estoque Mínimo** (usado para gerar alertas de ruptura).
+
+### 3. Recebimento de Lotes (Entrada de Estoque)
+Sempre que mercadorias chegarem, você registra a entrada vinculando ao Produto e à Localização.
+- Acesse **Operações > Lotes** e clique em **+ Novo Lote**.
+- Selecione o produto, informe o número do Lote (do fornecedor ou gerado internamente) e a Data de Validade.
+- Escolha a **Localização no Armazém** onde o pallet ou caixa foi armazenado.
+- *O sistema registrará automaticamente o Saldo Financeiro e a entrada no Kardex.*
+
+### 4. Controle e Bloqueios
+Se um lote precisar de análise de qualidade ou for avariado:
+- Edite o Lote e altere o **Status** para `Bloqueado` ou `Quarentena`.
+- O sistema **automaticamente irá ignorar este lote** nas regras de saída, garantindo que produtos bloqueados não sejam consumidos acidentalmente.
+
+### 5. Expedição e Saída (Lógica FEFO)
+A saída do estoque obedece estritamente à regra **FEFO (First Expired, First Out)** — o que vence primeiro, sai primeiro.
+- Acesse **Operações > Movimentações** e registre uma Saída.
+- Ao informar a quantidade a ser consumida, o sistema irá buscar automaticamente os lotes mais próximos do vencimento (ignorando lotes bloqueados ou já empenhados) e abaterá o saldo.
 
 ---
 
-## 🎯 Sobre o Projeto
+## 📊 Entendendo o Dashboard (Cards)
 
-O **WMSModular** é um Sistema de Gerenciamento de Armazém (WMS - Warehouse Management System) de grau corporativo construído para resolver o desafio complexo da gestão de estoque de produtos com validade (shelf life). 
+O Dashboard centraliza os Indicadores de Performance (KPIs) para a gestão à vista:
 
-Indo além do controle de estoque tradicional (onde 1 Produto = 1 Quantidade Global), o WMSModular utiliza uma arquitetura baseada em **Lotes**, permitindo o rastreamento individualizado de remessas e a aplicação implacável do motor **FEFO (First Expired, First Out - Primeiro a Vencer, Primeiro a Sair)**.
+*   💰 **Valor em Estoque:** O montante financeiro total de todos os lotes liberados e disponíveis no armazém. Calculado com base na quantidade atual × valor de compra de cada lote.
+*   ⚠️ **Valor em Risco:** Representa o montante financeiro alocado em lotes que estão próximos da data de validade (vencendo em até 30 dias). Se não forem expedidos logo, causarão prejuízo.
+*   📉 **Ruptura de Estoque:** A porcentagem de SKUs (produtos) cujo saldo atual está abaixo do Estoque Mínimo configurado. Mostra quantos produtos precisam de reposição urgente.
+*   📦 **Total em Estoque:** A contagem bruta de todas as unidades disponíveis fisicamente no armazém.
+*   📊 **Gráfico "Movimentação ao Longo do Tempo":** Mostra o volume de entradas e saídas ao longo dos últimos meses. **Os rótulos no topo das barras** indicam os valores exatos movimentados.
+*   🍩 **Gráfico "Valor por Categoria":** Exibe a distribuição financeira do seu estoque entre as diferentes categorias de produtos (ex: Limpeza, Bebidas, Carnes), para identificar onde o capital está mais concentrado.
 
-Isto não apenas garante que o produto correto seja expedido, mas minimiza drasticamente as perdas por perecibilidade financeiras com a visualização preventiva e o exclusivo *Gantt de Validade*.
+---
 
-## ✨ Funcionalidades Core
-
-* 🏷️ **Arquitetura Produto vs. Lote:** Separação estrita entre o catálogo de SKUs e a rastreabilidade física.
-* ⚡ **Motor de Despacho FEFO Automático:** Saídas consumindo automaticamente do lote mais próximo do vencimento para evitar quebras por perecibilidade.
-* 📊 **Dashboard Executive-Class:** Métricas de alto impacto exibidas em "tempo real":
-  * _Valor Total em Estoque_ vs _Valor Financeiro em Risco_ (vencendo em até 30 dias).
-  * Taxa de Ruptura de Estoque dinâmica.
-  * Gráfico de histórico de Consumo Mensal e distribuição monetária por Categorias.
-* 📅 **Gantt de Perecibilidade (Shelf Life):** Visualização matricial preditiva exclusiva indicando o período crítico de lotes se aproximando da validade, para tomadas de decisão de queima de estoque/promoção.
-* 🛡️ **Segurança e Auditoria:** 
-  * `Audit Log` Imutável: Gravação intrínseca de todas as ações de usuários, entidades modificadas, e IPs envolvidos.
-  * Autenticação via `Bcrypt`.
-* 🔄 **Migrações e Modelagem Avançada:** Auto-Seed dinâmico com auto-migração de banco de dados diretamente via Singleton PDO connection.
-
-## 🛠️ Tecnologias
-
-Optou-se por uma "Vanilla Stack" limpa, robusta e de altíssimo desempenho, dispensando a sobrecarga de frameworks monolíticos (como Laravel/Symfony) em favor de uma arquitetura leve, transparente e orientada a objetos (MVC).
-
-- Base: **PHP 8.2+** (Backend Orientado a Objetos - Clean MVC)
-- Database: **MySQL 8.0+** (Relacionamentos FK, Indexes otimizados)
-- Interface/Styling: **Vanilla CSS3** com *Design System* Enterprise Dark personalizado (Responsivo + Glassmorphism UX).
-- Funcionalidades Frontend: **Vanilla JavaScript (ES6)** e HTML5 nativo de alto rendimento.
-- Motor de Gráficos Nativos via HTML5 CanvasAPI.
-
-## 🚀 Como Executar Localmente
-
-### Pré-requisitos
-- Servidor Web (Apache/Nginx local) e PHP 8.2 ou superior (XAMPP/MAMP).
-- Servidor MySQL.
-
-### Passo 1: Clonar e Mover
-Clone o repositório dentro do seu diretório público ou de documentos e modifique o nome da pasta localmente para `WMSModular`.
-```bash
-git clone https://github.com/SeuUsuario/WMSModular.git C:/xampp/htdocs/WMSModular
-```
-
-### Passo 2: Banco de Dados
-Crie a database no seu servidor MySQL local. A migração das tabelas será automática.
-```sql
-CREATE DATABASE invphp CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-```
-
-### Passo 3: Credenciais do DB
-O arquivo de banco de dados se ajustará para sua configuração em `config/database.php`. Modifique o banco, usuário e senha conforme a necessidade.
-```php
-define('DB_HOST', 'localhost');
-define('DB_NAME', 'invphp');
-define('DB_USER', 'root');
-define('DB_PASS', ''); // Senha padrao
-```
-
-### Passo 4: Rodar o WMS!
-Acesse do seu navegador:
-```text
-http://localhost/WMSModular/
-```
-Após o primeiro acesso a migração rodará e o usuário de administrador estará disponível:
-- **Login:** `admin`
-- **Senha:** `admin123`
-
-### Opcional: Dados de Teste Sensatos
-Para popular a base de dados do App limpo para testar, abra seu terminal SQL ou client e extraia/sourceie o script `seed_test_data.sql` incluído no projeto.
-
-## 🎨 Enterprise Dark Design System
-
-O WMSModular aplica conceitos modernos de UI/UX, substituindo painéis administrativos de interface defasada, pesada e branca por uma estética vibrante, minimalista e moderna:
-- Tons pastéis imersivos de fundo escuro `(--bg-deep)`.
-- Cards com profundidades e micro-animações.
-- Destaques suaves nas interações ativas e badging color-coded semântico.
-- Tipografia primária sans-serif (*Inter*) com tabelamento de métricas em tipo Monospace (*Jetbrains Mono*).
-
-## 📄 Licença
-
-Este projeto está licenciado sob a Licença MIT - veja o arquivo [LICENSE.md](LICENSE.md) para maiores detalhes.
+## 🛠️ Tecnologias Utilizadas
+*   **Backend:** PHP 8.2+ (Arquitetura MVC Customizada, sem frameworks pesados)
+*   **Banco de Dados:** MySQL 8.0 (PDO, transações, integridade referencial)
+*   **Frontend:** HTML5, Vanilla JavaScript, CSS3 Customizado ("Enterprise Dark" UI)
+*   **Gráficos:** HTML5 Canvas (renderização nativa, performance otimizada, responsivo)
+*   **Segurança:** Autenticação por sessão, Hash Bcrypt para senhas.

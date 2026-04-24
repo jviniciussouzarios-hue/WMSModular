@@ -114,3 +114,44 @@ CREATE TABLE IF NOT EXISTS `audit_log_paintflow` (
 -- ============================================================
 INSERT IGNORE INTO `usuarios_paintflow` (`id`, `login`, `senha_hash`, `nome_completo`, `nivel`)
 VALUES (1, 'admin', '$2y$10$kdHf5JF0rT94CUMsiK9m3Oz6BlwvWo2P2.MJPCL2qXTj8naARf.9u', 'Administrador Master', 'master');
+
+-- ============================================================
+-- 8. Localizações de Armazém (Endereços configuráveis)
+-- ============================================================
+CREATE TABLE IF NOT EXISTS `localizacoes_paintflow` (
+  `id` INT(11) NOT NULL AUTO_INCREMENT,
+  `filial` VARCHAR(50) NOT NULL,
+  `armazem` VARCHAR(50) NOT NULL,
+  `tipo` ENUM('chao','aereo','mezanino','doca','externo') NOT NULL DEFAULT 'chao',
+  `rua` VARCHAR(30) DEFAULT NULL,
+  `prateleira` VARCHAR(30) DEFAULT NULL,
+  `posicao` VARCHAR(30) DEFAULT NULL,
+  `capacidade` INT(11) DEFAULT NULL COMMENT 'Capacidade máxima em unidades',
+  `ativo` TINYINT(1) NOT NULL DEFAULT 1,
+  `criado_em` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_endereco` (`filial`, `armazem`, `tipo`, `rua`, `prateleira`, `posicao`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- ============================================================
+-- 9. Evolução: Campos Kardex em Lotes
+-- ============================================================
+-- Localização + Empenho/Reserva + Status/Bloqueio
+ALTER TABLE `lotes_paintflow`
+  ADD COLUMN IF NOT EXISTS `localizacao_id` INT(11) DEFAULT NULL AFTER `ativo`,
+  ADD COLUMN IF NOT EXISTS `qtd_empenho` INT(11) NOT NULL DEFAULT 0 AFTER `qtd_atual`,
+  ADD COLUMN IF NOT EXISTS `qtd_reserva` INT(11) NOT NULL DEFAULT 0 AFTER `qtd_empenho`,
+  ADD COLUMN IF NOT EXISTS `status_saldo` ENUM('liberado','bloqueado','quarentena','vencido') NOT NULL DEFAULT 'liberado' AFTER `ativo`,
+  ADD COLUMN IF NOT EXISTS `tipo_bloqueio` VARCHAR(100) DEFAULT NULL AFTER `status_saldo`;
+
+-- ============================================================
+-- 10. Evolução: Campos Kardex em Produtos
+-- ============================================================
+-- Ident Export + 2a Unidade de Medida + Inventário
+ALTER TABLE `produtos_paintflow`
+  ADD COLUMN IF NOT EXISTS `ident_export` VARCHAR(80) DEFAULT NULL AFTER `ean13`,
+  ADD COLUMN IF NOT EXISTS `unidade_2` VARCHAR(20) DEFAULT NULL AFTER `unidade`,
+  ADD COLUMN IF NOT EXISTS `fator_conversao_um2` DECIMAL(10,4) DEFAULT NULL AFTER `unidade_2`,
+  ADD COLUMN IF NOT EXISTS `dt_ultimo_inventario` DATE DEFAULT NULL AFTER `ativo`,
+  ADD COLUMN IF NOT EXISTS `dt_bloqueio_inventario` DATE DEFAULT NULL AFTER `dt_ultimo_inventario`;
+

@@ -15,6 +15,7 @@ $router->register('dashboard',     'DashboardController');
 $router->register('produtos',      'ProdutoController');
 $router->register('lotes',         'LoteController');
 $router->register('movimentacoes', 'MovimentacaoController');
+$router->register('localizacoes',  'LocalizacaoController');
 $router->register('usuarios',      'UsuarioController');
 $router->register('api',           'ApiController');
 

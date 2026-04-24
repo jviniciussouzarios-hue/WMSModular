@@ -3,7 +3,7 @@ $isEdit = !empty($produto);
 $action = $isEdit ? '/WMSModular/?page=produtos&action=update' : '/WMSModular/?page=produtos&action=store';
 ?>
 
-<div class="card" style="max-width:700px;">
+<div class="card" style="max-width:750px;">
     <div class="card-header">
         <div class="card-title"><?= $isEdit ? '✏️ Editar Produto' : '📦 Novo Produto' ?></div>
     </div>
@@ -13,7 +13,7 @@ $action = $isEdit ? '/WMSModular/?page=produtos&action=update' : '/WMSModular/?p
                 <input type="hidden" name="id" value="<?= $produto['id'] ?>">
             <?php endif; ?>
 
-            <div class="form-row">
+            <div class="form-row" style="grid-template-columns: 1fr 1fr 1fr;">
                 <div class="form-group">
                     <label class="form-label" for="ean13">Código EAN (Scanner)</label>
                     <input type="text" id="ean13" name="ean13" class="form-control" placeholder="Escaneie ou digite o EAN"
@@ -23,6 +23,11 @@ $action = $isEdit ? '/WMSModular/?page=produtos&action=update' : '/WMSModular/?p
                     <label class="form-label" for="sku">SKU</label>
                     <input type="text" id="sku" name="sku" class="form-control" placeholder="Código interno"
                            value="<?= htmlspecialchars($produto['sku'] ?? '') ?>">
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="ident_export">Ident. Exportação</label>
+                    <input type="text" id="ident_export" name="ident_export" class="form-control" placeholder="Código externo"
+                           value="<?= htmlspecialchars($produto['ident_export'] ?? '') ?>">
                 </div>
             </div>
 
@@ -39,12 +44,30 @@ $action = $isEdit ? '/WMSModular/?page=produtos&action=update' : '/WMSModular/?p
                            value="<?= htmlspecialchars($produto['categoria'] ?? '') ?>">
                 </div>
                 <div class="form-group">
-                    <label class="form-label" for="unidade">Unidade</label>
+                    <label class="form-label" for="unidade">Unidade Principal</label>
                     <select id="unidade" name="unidade" class="form-control">
                         <?php foreach(['Un','L','Kg','Cx','Gl','Bal','Pc','Mt'] as $u): ?>
                         <option value="<?= $u ?>" <?= ($produto['unidade'] ?? 'Un') === $u ? 'selected' : '' ?>><?= $u ?></option>
                         <?php endforeach; ?>
                     </select>
+                </div>
+            </div>
+
+            <!-- 2ª UNIDADE DE MEDIDA -->
+            <div class="form-row">
+                <div class="form-group">
+                    <label class="form-label" for="unidade_2">2ª Unidade de Medida</label>
+                    <select id="unidade_2" name="unidade_2" class="form-control">
+                        <option value="">— Nenhuma —</option>
+                        <?php foreach(['Un','L','Kg','Cx','Gl','Bal','Pc','Mt','g','ml'] as $u): ?>
+                        <option value="<?= $u ?>" <?= ($produto['unidade_2'] ?? '') === $u ? 'selected' : '' ?>><?= $u ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="fator_conversao_um2">Fator de Conversão (UM1 → UM2)</label>
+                    <input type="number" id="fator_conversao_um2" name="fator_conversao_um2" class="form-control" step="0.0001" min="0"
+                           value="<?= $produto['fator_conversao_um2'] ?? '' ?>" placeholder="Ex: 1 Cx = 12 Un → fator 12">
                 </div>
             </div>
 

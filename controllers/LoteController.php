@@ -4,6 +4,7 @@
  */
 require_once __DIR__ . '/../models/Lote.php';
 require_once __DIR__ . '/../models/Produto.php';
+require_once __DIR__ . '/../models/Localizacao.php';
 
 class LoteController extends Controller {
 
@@ -20,10 +21,12 @@ class LoteController extends Controller {
     public function create(): void {
         $this->requireAuth();
         $prodModel = new Produto();
+        $locModel  = new Localizacao();
         $this->render('lotes/form', [
-            'lote'      => null,
-            'produtos'  => $prodModel->getAtivos(),
-            'pageTitle' => 'Novo Lote',
+            'lote'          => null,
+            'produtos'      => $prodModel->getAtivos(),
+            'localizacoes'  => $locModel->getParaSelect(),
+            'pageTitle'     => 'Novo Lote',
         ]);
     }
 
@@ -37,15 +40,22 @@ class LoteController extends Controller {
         $loteModel = new Lote();
         $qtd = (int)($_POST['qtd_atual'] ?? 0);
 
-        $loteId = $loteModel->insert([
-            'produto_id'   => (int)$_POST['produto_id'],
-            'cod_lote'     => trim($_POST['cod_lote']),
-            'validade'     => $_POST['validade'],
-            'valor_compra' => (float)($_POST['valor_compra'] ?? 0),
-            'qtd_atual'    => $qtd,
-            'fornecedor'   => trim($_POST['fornecedor'] ?? ''),
-            'data_entrada' => $_POST['data_entrada'] ?? date('Y-m-d'),
-        ]);
+        $data = [
+            'produto_id'     => (int)$_POST['produto_id'],
+            'cod_lote'       => trim($_POST['cod_lote']),
+            'validade'       => $_POST['validade'],
+            'valor_compra'   => (float)($_POST['valor_compra'] ?? 0),
+            'qtd_atual'      => $qtd,
+            'fornecedor'     => trim($_POST['fornecedor'] ?? ''),
+            'data_entrada'   => $_POST['data_entrada'] ?? date('Y-m-d'),
+        ];
+
+        // Localização (opcional)
+        if (!empty($_POST['localizacao_id'])) {
+            $data['localizacao_id'] = (int)$_POST['localizacao_id'];
+        }
+
+        $loteId = $loteModel->insert($data);
 
         // Registra movimentação de entrada
         $stmt = $this->db->prepare(
@@ -71,10 +81,12 @@ class LoteController extends Controller {
         }
 
         $prodModel = new Produto();
+        $locModel  = new Localizacao();
         $this->render('lotes/form', [
-            'lote'      => $lote,
-            'produtos'  => $prodModel->getAtivos(),
-            'pageTitle' => 'Editar Lote',
+            'lote'          => $lote,
+            'produtos'      => $prodModel->getAtivos(),
+            'localizacoes'  => $locModel->getParaSelect(),
+            'pageTitle'     => 'Editar Lote',
         ]);
     }
 
@@ -87,12 +99,18 @@ class LoteController extends Controller {
 
         $id = (int)($_POST['id'] ?? 0);
         $model = new Lote();
-        $model->update($id, [
-            'cod_lote'     => trim($_POST['cod_lote']),
-            'validade'     => $_POST['validade'],
-            'valor_compra' => (float)($_POST['valor_compra'] ?? 0),
-            'fornecedor'   => trim($_POST['fornecedor'] ?? ''),
-        ]);
+
+        $data = [
+            'cod_lote'       => trim($_POST['cod_lote']),
+            'validade'       => $_POST['validade'],
+            'valor_compra'   => (float)($_POST['valor_compra'] ?? 0),
+            'fornecedor'     => trim($_POST['fornecedor'] ?? ''),
+            'localizacao_id' => !empty($_POST['localizacao_id']) ? (int)$_POST['localizacao_id'] : null,
+            'status_saldo'   => $_POST['status_saldo'] ?? 'liberado',
+            'tipo_bloqueio'  => trim($_POST['tipo_bloqueio'] ?? '') ?: null,
+        ];
+
+        $model->update($id, $data);
 
         $this->audit('update', 'lote', $id, json_encode($_POST));
         $this->flash('success', 'Lote atualizado!');

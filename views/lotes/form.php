@@ -3,7 +3,7 @@ $isEdit = !empty($lote);
 $action = $isEdit ? '/WMSModular/?page=lotes&action=update' : '/WMSModular/?page=lotes&action=store';
 ?>
 
-<div class="card" style="max-width:700px;">
+<div class="card" style="max-width:750px;">
     <div class="card-header">
         <div class="card-title"><?= $isEdit ? '✏️ Editar Lote' : '🏷️ Novo Lote (Entrada)' ?></div>
     </div>
@@ -65,6 +65,53 @@ $action = $isEdit ? '/WMSModular/?page=lotes&action=update' : '/WMSModular/?page
                            value="<?= $lote['valor_compra'] ?? '0.00' ?>">
                 </div>
             </div>
+
+            <!-- LOCALIZAÇÃO -->
+            <div class="form-group">
+                <label class="form-label" for="localizacao_id">📍 Localização no Armazém</label>
+                <select id="localizacao_id" name="localizacao_id" class="form-control">
+                    <option value="">— Sem localização definida —</option>
+                    <?php if (!empty($localizacoes)): foreach ($localizacoes as $loc): ?>
+                    <option value="<?= $loc['id'] ?>" <?= ($lote['localizacao_id'] ?? '') == $loc['id'] ? 'selected' : '' ?>>
+                        <?= htmlspecialchars($loc['endereco_formatado']) ?>
+                    </option>
+                    <?php endforeach; endif; ?>
+                </select>
+            </div>
+
+            <?php if ($isEdit): ?>
+            <!-- STATUS E BLOQUEIO (só na edição) -->
+            <div class="form-row">
+                <div class="form-group">
+                    <label class="form-label" for="status_saldo">Status do Lote</label>
+                    <select id="status_saldo" name="status_saldo" class="form-control" onchange="toggleBloqueio()">
+                        <option value="liberado"   <?= ($lote['status_saldo'] ?? 'liberado') === 'liberado'   ? 'selected' : '' ?>>✅ Liberado</option>
+                        <option value="bloqueado"  <?= ($lote['status_saldo'] ?? '') === 'bloqueado'  ? 'selected' : '' ?>>🔒 Bloqueado</option>
+                        <option value="quarentena" <?= ($lote['status_saldo'] ?? '') === 'quarentena' ? 'selected' : '' ?>>⏸️ Quarentena</option>
+                        <option value="vencido"    <?= ($lote['status_saldo'] ?? '') === 'vencido'    ? 'selected' : '' ?>>❌ Vencido</option>
+                    </select>
+                </div>
+                <div class="form-group" id="bloqueioGroup" style="<?= ($lote['status_saldo'] ?? 'liberado') === 'liberado' ? 'opacity:0.4; pointer-events:none;' : '' ?>">
+                    <label class="form-label" for="tipo_bloqueio">Motivo do Bloqueio</label>
+                    <input type="text" id="tipo_bloqueio" name="tipo_bloqueio" class="form-control"
+                           value="<?= htmlspecialchars($lote['tipo_bloqueio'] ?? '') ?>" placeholder="Ex: Avaria, Análise QA, Recall">
+                </div>
+            </div>
+
+            <script>
+            function toggleBloqueio() {
+                const status = document.getElementById('status_saldo').value;
+                const group = document.getElementById('bloqueioGroup');
+                if (status === 'liberado') {
+                    group.style.opacity = '0.4';
+                    group.style.pointerEvents = 'none';
+                } else {
+                    group.style.opacity = '1';
+                    group.style.pointerEvents = 'auto';
+                }
+            }
+            </script>
+            <?php endif; ?>
 
             <div class="form-actions">
                 <button type="submit" class="btn btn-primary"><?= $isEdit ? 'Salvar Alterações' : 'Cadastrar Lote + Entrada' ?></button>
