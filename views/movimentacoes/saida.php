@@ -4,6 +4,7 @@
     </div>
     <div class="card-body">
         <form method="POST" action="/WMSModular/?page=movimentacoes&action=processar_saida">
+            <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrf_token ?? '') ?>">
             <div class="form-group">
                 <label class="form-label" for="produto_id">Produto *</label>
                 <select id="produto_id" name="produto_id" class="form-control" required>

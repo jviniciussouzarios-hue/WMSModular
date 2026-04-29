@@ -1,10 +1,13 @@
 <?php
 /**
- * Controller :: Usuario
+ * Controller :: Usuario — com CSRF e whitelist de nivel
  */
 require_once __DIR__ . '/../models/Usuario.php';
 
 class UsuarioController extends Controller {
+
+    /** Niveis de usuário permitidos no sistema */
+    private const NIVEIS_PERMITIDOS = ['operador', 'supervisor', 'master'];
 
     public function index(): void {
         $this->requireMaster();
@@ -19,8 +22,9 @@ class UsuarioController extends Controller {
     public function create(): void {
         $this->requireMaster();
         $this->render('usuarios/form', [
-            'usuario'   => null,
-            'pageTitle' => 'Novo Usuário',
+            'usuario'        => null,
+            'pageTitle'      => 'Novo Usuário',
+            'niveis'         => self::NIVEIS_PERMITIDOS,
         ]);
     }
 
@@ -31,10 +35,19 @@ class UsuarioController extends Controller {
             return;
         }
 
+        $this->validateCsrf();
+
         $model = new Usuario();
         $login = trim($_POST['login'] ?? '');
 
-        // Verifica duplicidade
+        // Whitelist de nivel — previne privilege escalation
+        $nivel = $_POST['nivel'] ?? 'operador';
+        if (!in_array($nivel, self::NIVEIS_PERMITIDOS, true)) {
+            $this->flash('danger', 'Nível de usuário inválido.');
+            $this->redirect('/WMSModular/?page=usuarios&action=create');
+            return;
+        }
+
         if ($model->findByLogin($login)) {
             $this->flash('danger', 'Login já existe no sistema.');
             $this->redirect('/WMSModular/?page=usuarios&action=create');
@@ -42,13 +55,13 @@ class UsuarioController extends Controller {
         }
 
         $id = $model->insert([
-            'login'          => $login,
-            'senha_hash'     => $model->hashPassword($_POST['senha']),
-            'nome_completo'  => trim($_POST['nome_completo']),
-            'nivel'          => $_POST['nivel'] ?? 'operador',
+            'login'         => $login,
+            'senha_hash'    => $model->hashPassword($_POST['senha']),
+            'nome_completo' => trim($_POST['nome_completo']),
+            'nivel'         => $nivel,
         ]);
 
-        $this->audit('create', 'usuario', $id, "Novo usuário: {$login}");
+        $this->audit('create', 'usuario', $id, "Novo usuário: {$login} | Nível: {$nivel}");
         $this->flash('success', 'Usuário criado com sucesso!');
         $this->redirect('/WMSModular/?page=usuarios');
     }
@@ -68,6 +81,7 @@ class UsuarioController extends Controller {
         $this->render('usuarios/form', [
             'usuario'   => $usuario,
             'pageTitle' => 'Editar Usuário',
+            'niveis'    => self::NIVEIS_PERMITIDOS,
         ]);
     }
 
@@ -78,20 +92,30 @@ class UsuarioController extends Controller {
             return;
         }
 
-        $id = (int)($_POST['id'] ?? 0);
+        $this->validateCsrf();
+
+        $id    = (int)($_POST['id'] ?? 0);
+        $nivel = $_POST['nivel'] ?? 'operador';
+
+        // Whitelist de nivel
+        if (!in_array($nivel, self::NIVEIS_PERMITIDOS, true)) {
+            $this->flash('danger', 'Nível de usuário inválido.');
+            $this->redirect("/WMSModular/?page=usuarios&action=edit&id={$id}");
+            return;
+        }
+
         $model = new Usuario();
         $data = [
             'nome_completo' => trim($_POST['nome_completo']),
-            'nivel'         => $_POST['nivel'] ?? 'operador',
+            'nivel'         => $nivel,
         ];
 
-        // Só atualiza senha se preenchida
         if (!empty($_POST['senha'])) {
             $data['senha_hash'] = $model->hashPassword($_POST['senha']);
         }
 
         $model->update($id, $data);
-        $this->audit('update', 'usuario', $id);
+        $this->audit('update', 'usuario', $id, "Nível atualizado para: {$nivel}");
         $this->flash('success', 'Usuário atualizado!');
         $this->redirect('/WMSModular/?page=usuarios');
     }

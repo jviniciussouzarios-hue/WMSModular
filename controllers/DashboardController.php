@@ -12,37 +12,48 @@ class DashboardController extends Controller {
     public function index(): void {
         $this->requireAuth();
 
-        // Date filters
+        // Filtro de data do período principal
         $hoje = date('Y-m-d');
-        $de   = $_GET['de'] ?? $hoje;
+        $de   = $_GET['de']  ?? $hoje;
         $ate  = $_GET['ate'] ?? $hoje;
-
-        // Sanitize dates
         $de  = preg_match('/^\d{4}-\d{2}-\d{2}$/', $de)  ? $de  : $hoje;
         $ate = preg_match('/^\d{4}-\d{2}-\d{2}$/', $ate) ? $ate : $hoje;
 
-        $dash = new DashboardModel();
-        $movModel = new Movimentacao();
+        // Filtro de alerta de vencimento
+        $alertaMap = [
+            'semana'    =>  7,
+            'mes'       =>  30,
+            'trimestre' =>  90,
+            'semestre'  => 180,
+            'ano'       => 365,
+        ];
+        $alertaPeriodo = $_GET['alerta_periodo'] ?? 'mes';
+        $alertaDias    = $alertaMap[$alertaPeriodo] ?? 30;
+
+        $dash      = new DashboardModel();
+        $movModel  = new Movimentacao();
         $prodModel = new Produto();
         $loteModel = new Lote();
 
         $data = [
-            'valorEstoque'   => $dash->getValorTotalEstoque(),
-            'valorRisco'     => $dash->getValorEmRisco(),
-            'ruptura'        => $dash->getTaxaRuptura(),
-            'qtdItens'       => $dash->getQtdTotalItens(),
-            'porCategoria'   => $dash->getEstoquePorCategoria(),
-            'topProdutos'    => $dash->getTopProdutos(15),
-            'alertasCount'   => $dash->getAlertasCount(),
-            'ultimasMov'     => $dash->getUltimasMovimentacoes(15, $de, $ate),
-            'movResumo'      => $dash->getMovResumo($de, $ate),
-            'consumoMensal'  => $movModel->getConsumoMensal(12),
-            'produtosRuptura'=> $prodModel->getRuptura(),
-            'lotesVencendo'  => $loteModel->getVencendoEm(30),
-            'lotesVencidos'  => $loteModel->getVencidos(),
-            'pageTitle'      => 'Dashboard',
-            'filtro_de'      => $de,
-            'filtro_ate'     => $ate,
+            'valorEstoque'    => $dash->getValorTotalEstoque(),
+            'valorRisco'      => $dash->getValorEmRisco(),
+            'ruptura'         => $dash->getTaxaRuptura(),
+            'qtdItens'        => $dash->getQtdTotalItens(),
+            'porCategoria'    => $dash->getEstoquePorCategoria(),
+            'topProdutos'     => $dash->getTopProdutos(15),
+            'alertasCount'    => $dash->getAlertasCount(),
+            'alertasVenc'     => $dash->getAlertasVencimento(),
+            'ultimasMov'      => $dash->getUltimasMovimentacoes(15, $de, $ate),
+            'movResumo'       => $dash->getMovResumo($de, $ate),
+            'consumoMensal'   => $movModel->getConsumoMensal(12),
+            'produtosRuptura' => $prodModel->getRuptura(),
+            'lotesVencendo'   => $loteModel->getVencendoEmRange($alertaDias),
+            'lotesVencidos'   => $loteModel->getVencidos(),
+            'pageTitle'       => 'Dashboard',
+            'filtro_de'       => $de,
+            'filtro_ate'      => $ate,
+            'alerta_periodo'  => $alertaPeriodo,
         ];
 
         $this->render('dashboard/index', $data);

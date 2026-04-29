@@ -9,6 +9,7 @@ $action = $isEdit ? '/WMSModular/?page=usuarios&action=update' : '/WMSModular/?p
     </div>
     <div class="card-body">
         <form method="POST" action="<?= $action ?>">
+            <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrf_token ?? '') ?>">
             <?php if ($isEdit): ?>
                 <input type="hidden" name="id" value="<?= $usuario['id'] ?>">
             <?php endif; ?>

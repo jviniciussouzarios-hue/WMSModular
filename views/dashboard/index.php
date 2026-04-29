@@ -273,32 +273,100 @@ $isHoje = ($filtro_de === $hoje && $filtro_ate === $hoje);
 
     <!-- RUPTURA + VENCENDO -->
     <div class="card">
-        <div class="card-header">
+        <div class="card-header" style="flex-wrap:wrap;gap:10px">
             <div class="card-title">🚨 Alertas Operacionais</div>
-            <?php 
-                $totalAlertas = count($produtosRuptura) + count($lotesVencendo) + count($lotesVencidos);
-                if ($totalAlertas > 0): 
-            ?>
-                <span class="badge-status danger"><?= $totalAlertas ?> alertas</span>
-            <?php endif; ?>
+            <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+                <!-- Filtros de período de alerta -->
+                <?php
+                $alertaPeriodo ??= 'mes';
+                $alertaPeriodos = [
+                    'semana'    => ['label'=>'7d',  'full'=>'Próxima semana', 'key'=>'semana'],
+                    'mes'       => ['label'=>'30d', 'full'=>'Próximo mês',    'key'=>'mes'],
+                    'trimestre' => ['label'=>'90d', 'full'=>'Trimestre',      'key'=>'trimestre'],
+                    'semestre'  => ['label'=>'180d','full'=>'Semestre',       'key'=>'semestre'],
+                    'ano'       => ['label'=>'365d','full'=>'1 Ano',          'key'=>'ano'],
+                ];
+                $alertasVenc ??= [];
+                $mapKeyToVencKey = [
+                    'semana'    => 'semana',
+                    'mes'       => 'mes',
+                    'trimestre' => 'trimestre',
+                    'semestre'  => 'semestre',
+                    'ano'       => 'ano',
+                ];
+                foreach ($alertaPeriodos as $key => $opt):
+                    $ativo  = ($alertaPeriodo === $key) ? ' active' : '';
+                    $count  = (int)($alertasVenc[$mapKeyToVencKey[$key]] ?? 0);
+                    $url    = "/WMSModular/?page=dashboard&alerta_periodo={$key}&de={$filtro_de}&ate={$filtro_ate}";
+                ?>
+                <a href="<?= $url ?>"
+                   class="gantt-filter-btn<?= $ativo ?>"
+                   title="<?= $opt['full'] ?>">
+                   <?= $opt['label'] ?>
+                   <?php if ($count > 0): ?>
+                   <span style="background:<?= $ativo ? 'rgba(255,255,255,0.3)' : 'var(--danger)' ?>;color:#fff;border-radius:9px;padding:1px 6px;font-size:10px;margin-left:2px"><?= $count ?></span>
+                   <?php endif; ?>
+                </a>
+                <?php endforeach; ?>
+
+                <!-- Chips de resumo -->
+                <?php if (!empty($alertasVenc['vencidos'])): ?>
+                <span class="badge-status danger" style="font-size:11px">
+                    ⛔ <?= $alertasVenc['vencidos'] ?> vencidos
+                </span>
+                <?php endif; ?>
+            </div>
         </div>
+
+        <!-- Mini resumo de contagens -->
+        <div style="display:flex;gap:0;border-bottom:1px solid var(--border);">
+            <?php
+            $chips = [
+                ['label'=>'Vencidos',    'val'=>$alertasVenc['vencidos']   ?? 0, 'color'=>'#ef4444'],
+                ['label'=>'Próx. semana','val'=>$alertasVenc['semana']     ?? 0, 'color'=>'#f97316'],
+                ['label'=>'Próx. mês',   'val'=>$alertasVenc['mes']        ?? 0, 'color'=>'#f59e0b'],
+                ['label'=>'Trimestre',   'val'=>$alertasVenc['trimestre']  ?? 0, 'color'=>'#06b6d4'],
+                ['label'=>'Semestre',    'val'=>$alertasVenc['semestre']   ?? 0, 'color'=>'#8b5cf6'],
+                ['label'=>'1 Ano',       'val'=>$alertasVenc['ano']        ?? 0, 'color'=>'#10b981'],
+            ];
+            foreach ($chips as $chip): ?>
+            <div style="flex:1;text-align:center;padding:8px 4px;border-right:1px solid var(--border);">
+                <div style="font-size:17px;font-weight:700;color:<?= $chip['val'] > 0 ? $chip['color'] : 'var(--text-muted)' ?>"><?= $chip['val'] ?></div>
+                <div style="font-size:10px;color:var(--text-muted)"><?= $chip['label'] ?></div>
+            </div>
+            <?php endforeach; ?>
+        </div>
+
         <div class="card-body no-padding">
-            <div class="table-wrapper" style="max-height:340px; overflow-y:auto;">
+            <div class="table-wrapper" style="max-height:300px; overflow-y:auto;">
                 <table class="data-table" id="tblAlertas">
                     <thead>
-                        <tr><th>Tipo</th><th>Produto / Lote</th><th>Detalhe</th><th>Status</th></tr>
+                        <tr>
+                            <th>Tipo</th>
+                            <th>SKU / Produto</th>
+                            <th>Lote — Validade</th>
+                            <th>Qtd / Valor</th>
+                        </tr>
                     </thead>
                     <tbody>
-                        <?php if (empty($lotesVencidos) && empty($lotesVencendo) && empty($produtosRuptura)): ?>
-                        <tr><td colspan="4" style="text-align:center; padding:24px; color:var(--success);">✅ Nenhum alerta ativo</td></tr>
+                        <?php
+                        $totalAlertas = count($produtosRuptura) + count($lotesVencendo) + count($lotesVencidos);
+                        if ($totalAlertas === 0): ?>
+                        <tr><td colspan="4" style="text-align:center;padding:24px;color:var(--success);">
+                            ✅ Nenhum alerta no período selecionado
+                        </td></tr>
                         <?php else: ?>
-                        
+
                         <?php foreach ($lotesVencidos as $v): ?>
                         <tr>
-                            <td><span class="badge-status danger">Vencido</span></td>
-                            <td class="text-primary"><?= htmlspecialchars($v['produto_nome']) ?></td>
-                            <td class="mono"><?= $v['cod_lote'] ?> — <?= date('d/m/Y', strtotime($v['validade'])) ?></td>
-                            <td class="mono"><?= $v['qtd_atual'] ?> <?= $v['unidade'] ?> (R$ <?= number_format($v['valor_total_lote'], 2, ',', '.') ?>)</td>
+                            <td><span class="badge-status danger">⛔ Vencido</span></td>
+                            <td class="text-primary">
+                                <span class="mono" style="font-size:11px;color:var(--text-muted)"><?= htmlspecialchars($v['sku'] ?? '') ?></span><br>
+                                <?= htmlspecialchars($v['produto_nome']) ?>
+                            </td>
+                            <td class="mono"><?= htmlspecialchars($v['cod_lote']) ?> — <?= date('d/m/Y', strtotime($v['validade'])) ?></td>
+                            <td class="mono"><?= number_format($v['qtd_atual'],0,',','.') ?> <?= $v['unidade'] ?><br>
+                                <span style="color:var(--danger)">R$ <?= number_format($v['valor_total_lote'],2,',','.') ?></span></td>
                         </tr>
                         <?php endforeach; ?>
 
@@ -306,14 +374,20 @@ $isHoje = ($filtro_de === $hoje && $filtro_ate === $hoje);
                         <tr>
                             <td>
                                 <?php if ($l['dias_restantes'] <= 7): ?>
-                                    <span class="badge-status danger">Vence <?= $l['dias_restantes'] ?>d</span>
+                                    <span class="badge-status danger">🔴 <?= $l['dias_restantes'] ?>d</span>
+                                <?php elseif ($l['dias_restantes'] <= 30): ?>
+                                    <span class="badge-status warning">🟡 <?= $l['dias_restantes'] ?>d</span>
                                 <?php else: ?>
-                                    <span class="badge-status warning">Vence <?= $l['dias_restantes'] ?>d</span>
+                                    <span class="badge-status info">🔵 <?= $l['dias_restantes'] ?>d</span>
                                 <?php endif; ?>
                             </td>
-                            <td class="text-primary"><?= htmlspecialchars($l['produto_nome']) ?></td>
-                            <td class="mono"><?= $l['cod_lote'] ?> — <?= date('d/m/Y', strtotime($l['validade'])) ?></td>
-                            <td class="mono"><?= $l['qtd_atual'] ?> <?= $l['unidade'] ?> (R$ <?= number_format($l['valor_total_lote'], 2, ',', '.') ?>)</td>
+                            <td class="text-primary">
+                                <span class="mono" style="font-size:11px;color:var(--text-muted)"><?= htmlspecialchars($l['sku'] ?? '') ?></span><br>
+                                <?= htmlspecialchars($l['produto_nome']) ?>
+                            </td>
+                            <td class="mono"><?= htmlspecialchars($l['cod_lote']) ?> — <?= date('d/m/Y', strtotime($l['validade'])) ?></td>
+                            <td class="mono"><?= number_format($l['qtd_atual'],0,',','.') ?> <?= $l['unidade'] ?><br>
+                                R$ <?= number_format($l['valor_total_lote'],2,',','.') ?></td>
                         </tr>
                         <?php endforeach; ?>
 
@@ -321,9 +395,9 @@ $isHoje = ($filtro_de === $hoje && $filtro_ate === $hoje);
                         <tr>
                             <td>
                                 <?php if ($r['estoque_atual'] == 0): ?>
-                                    <span class="badge-status danger">Zerado</span>
+                                    <span class="badge-status danger">📭 Zerado</span>
                                 <?php else: ?>
-                                    <span class="badge-status warning">Ruptura</span>
+                                    <span class="badge-status warning">⚡ Ruptura</span>
                                 <?php endif; ?>
                             </td>
                             <td class="text-primary"><?= htmlspecialchars($r['nome']) ?></td>
@@ -340,6 +414,7 @@ $isHoje = ($filtro_de === $hoje && $filtro_ate === $hoje);
     </div>
 
 </div>
+
 
 <!-- CHART INIT -->
 <script>

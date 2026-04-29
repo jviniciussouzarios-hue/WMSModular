@@ -1,0 +1,23 @@
+# Credenciais — NUNCA commitar
+.env
+
+# Logs
+*.log
+logs/
+
+# SQL de seed e migrações locais
+seed_*.sql
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# PHP
+vendor/
+composer.lock

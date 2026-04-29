@@ -1,8 +1,9 @@
 <?php
 /**
- * Controller :: Produto
+ * Controller :: Produto — com CSRF e audit sanitizado
  */
 require_once __DIR__ . '/../models/Produto.php';
+require_once __DIR__ . '/../core/SecurityHelper.php';
 
 class ProdutoController extends Controller {
 
@@ -31,6 +32,8 @@ class ProdutoController extends Controller {
             return;
         }
 
+        $this->validateCsrf();
+
         $ean = trim($_POST['ean13'] ?? '');
         if (!Produto::validarEan($ean ?: null)) {
             $this->flash('danger', 'Código EAN inválido. Use 8, 13 ou 14 dígitos numéricos.');
@@ -40,19 +43,20 @@ class ProdutoController extends Controller {
 
         $model = new Produto();
         $id = $model->insert([
-            'ean13'              => $ean ?: null,
-            'ident_export'       => trim($_POST['ident_export'] ?? '') ?: null,
-            'nome'               => trim($_POST['nome']),
-            'sku'                => trim($_POST['sku'] ?? ''),
-            'categoria'          => trim($_POST['categoria'] ?? ''),
-            'unidade'            => trim($_POST['unidade'] ?? 'Un'),
-            'unidade_2'          => trim($_POST['unidade_2'] ?? '') ?: null,
-            'fator_conversao_um2'=> !empty($_POST['fator_conversao_um2']) ? (float)$_POST['fator_conversao_um2'] : null,
-            'estoque_min'        => (int)($_POST['estoque_min'] ?? 0),
-            'valor_referencia'   => (float)($_POST['valor_referencia'] ?? 0),
+            'ean13'               => $ean ?: null,
+            'ident_export'        => trim($_POST['ident_export'] ?? '') ?: null,
+            'nome'                => trim($_POST['nome']),
+            'sku'                 => trim($_POST['sku'] ?? ''),
+            'categoria'           => trim($_POST['categoria'] ?? ''),
+            'unidade'             => trim($_POST['unidade'] ?? 'Un'),
+            'unidade_2'           => trim($_POST['unidade_2'] ?? '') ?: null,
+            'fator_conversao_um2' => !empty($_POST['fator_conversao_um2']) ? (float)$_POST['fator_conversao_um2'] : null,
+            'estoque_min'         => (int)($_POST['estoque_min'] ?? 0),
+            'valor_referencia'    => (float)($_POST['valor_referencia'] ?? 0),
         ]);
 
-        $this->audit('create', 'produto', $id, json_encode($_POST));
+        // Audit sanitizado — sem campos sensíveis
+        $this->audit('create', 'produto', $id, SecurityHelper::sanitizeForAudit($_POST));
         $this->flash('success', 'Produto cadastrado com sucesso!');
         $this->redirect('/WMSModular/?page=produtos');
     }
@@ -82,6 +86,8 @@ class ProdutoController extends Controller {
             return;
         }
 
+        $this->validateCsrf();
+
         $id  = (int)($_POST['id'] ?? 0);
         $ean = trim($_POST['ean13'] ?? '');
 
@@ -93,19 +99,19 @@ class ProdutoController extends Controller {
 
         $model = new Produto();
         $model->update($id, [
-            'ean13'              => $ean ?: null,
-            'ident_export'       => trim($_POST['ident_export'] ?? '') ?: null,
-            'nome'               => trim($_POST['nome']),
-            'sku'                => trim($_POST['sku'] ?? ''),
-            'categoria'          => trim($_POST['categoria'] ?? ''),
-            'unidade'            => trim($_POST['unidade'] ?? 'Un'),
-            'unidade_2'          => trim($_POST['unidade_2'] ?? '') ?: null,
-            'fator_conversao_um2'=> !empty($_POST['fator_conversao_um2']) ? (float)$_POST['fator_conversao_um2'] : null,
-            'estoque_min'        => (int)($_POST['estoque_min'] ?? 0),
-            'valor_referencia'   => (float)($_POST['valor_referencia'] ?? 0),
+            'ean13'               => $ean ?: null,
+            'ident_export'        => trim($_POST['ident_export'] ?? '') ?: null,
+            'nome'                => trim($_POST['nome']),
+            'sku'                 => trim($_POST['sku'] ?? ''),
+            'categoria'           => trim($_POST['categoria'] ?? ''),
+            'unidade'             => trim($_POST['unidade'] ?? 'Un'),
+            'unidade_2'           => trim($_POST['unidade_2'] ?? '') ?: null,
+            'fator_conversao_um2' => !empty($_POST['fator_conversao_um2']) ? (float)$_POST['fator_conversao_um2'] : null,
+            'estoque_min'         => (int)($_POST['estoque_min'] ?? 0),
+            'valor_referencia'    => (float)($_POST['valor_referencia'] ?? 0),
         ]);
 
-        $this->audit('update', 'produto', $id, json_encode($_POST));
+        $this->audit('update', 'produto', $id, SecurityHelper::sanitizeForAudit($_POST));
         $this->flash('success', 'Produto atualizado com sucesso!');
         $this->redirect('/WMSModular/?page=produtos');
     }

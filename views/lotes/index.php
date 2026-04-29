@@ -10,8 +10,8 @@
 
 <div class="card">
     <div class="card-body no-padding">
-        <div class="table-wrapper">
-            <table class="data-table">
+        <div class="table-wrapper" style="overflow-x:auto;">
+            <table class="data-table" style="min-width:1100px;">
                 <thead>
                     <tr>
                         <th>Cód. Lote</th>
@@ -37,8 +37,12 @@
                         </div>
                     </td></tr>
                     <?php else: foreach ($lotes as $l):
+                        $isSentinela = strpos($l['validade'] ?? '', '2099') === 0
+                                    || strpos($l['validade'] ?? '', '2090') === 0;
                         $dias = (int)$l['dias_restantes'];
-                        if ($dias < 0) { $shelfClass = 'danger'; $shelfText = 'Vencido'; }
+
+                        if ($isSentinela) { $shelfClass = 'info'; $shelfText = '—'; }
+                        elseif ($dias < 0) { $shelfClass = 'danger'; $shelfText = 'Vencido'; }
                         elseif ($dias <= 30) { $shelfClass = 'warning'; $shelfText = $dias . 'd'; }
                         elseif ($dias <= 90) { $shelfClass = 'info'; $shelfText = $dias . 'd'; }
                         else { $shelfClass = 'ok'; $shelfText = $dias . 'd'; }
@@ -78,8 +82,8 @@
                                 <span style="color:var(--text-muted);">—</span>
                             <?php endif; ?>
                         </td>
-                        <td><?= date('d/m/Y', strtotime($l['validade'])) ?></td>
-                        <td><span class="badge-status <?= $shelfClass ?>"><?= $shelfText ?></span></td>
+                        <td class="mono"><?= $isSentinela ? '<span style="color:var(--text-muted)">—</span>' : date('d/m/Y', strtotime($l['validade'])) ?></td>
+                        <td><?= $isSentinela ? '<span style="color:var(--text-muted)">—</span>' : '<span class="badge-status ' . $shelfClass . '">' . $shelfText . '</span>' ?></td>
                         <td class="mono">R$ <?= number_format($l['valor_total_lote'], 2, ',', '.') ?></td>
                         <td style="max-width:140px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" title="<?= htmlspecialchars($locStr) ?>">
                             <?= htmlspecialchars($locStr) ?>

@@ -11,6 +11,7 @@ $router = new Router();
 // Registrar rotas → Controller
 $router->register('login',         'AuthController');
 $router->register('auth',          'AuthController');
+$router->register('home',          'HomeController');       // ← Tela inicial
 $router->register('dashboard',     'DashboardController');
 $router->register('produtos',      'ProdutoController');
 $router->register('lotes',         'LoteController');
@@ -20,3 +21,4 @@ $router->register('usuarios',      'UsuarioController');
 $router->register('api',           'ApiController');
 
 $router->dispatch();
+

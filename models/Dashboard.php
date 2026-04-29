@@ -14,11 +14,13 @@ class DashboardModel extends Model {
         );
     }
 
-    /** Valor em risco: lotes vencendo em menos de 30 dias */
+    /** Valor em risco: lotes vencendo em menos de 30 dias (exclui validade sentinela 2099) */
     public function getValorEmRisco(): float {
         return (float) $this->scalar(
             "SELECT IFNULL(SUM(qtd_atual * valor_compra), 0) FROM lotes_paintflow 
-             WHERE ativo = 1 AND qtd_atual > 0 AND validade BETWEEN CURDATE() AND DATE_ADD(CURDATE(), INTERVAL 30 DAY)"
+             WHERE ativo = 1 AND qtd_atual > 0
+               AND validade < '2090-01-01'
+               AND validade BETWEEN CURDATE() AND DATE_ADD(CURDATE(), INTERVAL 30 DAY)"
         );
     }
 
@@ -66,7 +68,7 @@ class DashboardModel extends Model {
             "SELECT p.id, p.nome, p.sku, p.categoria, p.unidade, p.estoque_min,
                     IFNULL(SUM(l.qtd_atual), 0) AS estoque_atual,
                     IFNULL(SUM(l.qtd_atual * l.valor_compra), 0) AS valor_estoque,
-                    MIN(l.validade) AS proxima_validade
+                    MIN(CASE WHEN l.validade < '2090-01-01' THEN l.validade ELSE NULL END) AS proxima_validade
              FROM produtos_paintflow p
              LEFT JOIN lotes_paintflow l ON l.produto_id = p.id AND l.ativo = 1 AND l.qtd_atual > 0
              WHERE p.ativo = 1
@@ -80,6 +82,25 @@ class DashboardModel extends Model {
     /** Contagem de alertas não lidos */
     public function getAlertasCount(): int {
         return (int) $this->scalar("SELECT COUNT(*) FROM alertas_paintflow WHERE lido = 0");
+    }
+
+    /**
+     * Contagem de lotes vencendo por período (exclui datas sentinela)
+     * Retorna array com contagens para cada período
+     */
+    public function getAlertasVencimento(): array {
+        $row = $this->queryOne(
+            "SELECT
+                SUM(CASE WHEN validade BETWEEN CURDATE() AND DATE_ADD(CURDATE(), INTERVAL 7 DAY)   THEN 1 ELSE 0 END) AS semana,
+                SUM(CASE WHEN validade BETWEEN CURDATE() AND DATE_ADD(CURDATE(), INTERVAL 30 DAY)  THEN 1 ELSE 0 END) AS mes,
+                SUM(CASE WHEN validade BETWEEN CURDATE() AND DATE_ADD(CURDATE(), INTERVAL 90 DAY)  THEN 1 ELSE 0 END) AS trimestre,
+                SUM(CASE WHEN validade BETWEEN CURDATE() AND DATE_ADD(CURDATE(), INTERVAL 180 DAY) THEN 1 ELSE 0 END) AS semestre,
+                SUM(CASE WHEN validade BETWEEN CURDATE() AND DATE_ADD(CURDATE(), INTERVAL 365 DAY) THEN 1 ELSE 0 END) AS ano,
+                SUM(CASE WHEN validade < CURDATE() THEN 1 ELSE 0 END) AS vencidos
+             FROM lotes_paintflow
+             WHERE ativo = 1 AND qtd_atual > 0 AND validade < '2090-01-01'"
+        );
+        return $row ?: ['semana'=>0,'mes'=>0,'trimestre'=>0,'semestre'=>0,'ano'=>0,'vencidos'=>0];
     }
 
     /** Últimas movimentações — com filtro de data */

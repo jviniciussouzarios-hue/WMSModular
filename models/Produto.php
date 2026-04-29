@@ -25,32 +25,37 @@ class Produto extends Model {
 
     /**
      * Retorna estoque atual consolidado por produto (soma de lotes ativos)
+     * Exclui produtos com saldo zero e datas sentinela
      */
     public function getEstoqueConsolidado(): array {
         return $this->query("
-            SELECT p.*, IFNULL(SUM(l.qtd_atual), 0) AS estoque_atual,
+            SELECT p.*,
+                   IFNULL(SUM(l.qtd_atual), 0)              AS estoque_atual,
                    IFNULL(SUM(l.qtd_atual * l.valor_compra), 0) AS valor_estoque,
-                   MIN(l.validade) AS proxima_validade
+                   MIN(CASE WHEN l.validade < '2090-01-01' THEN l.validade ELSE NULL END) AS proxima_validade
             FROM produtos_paintflow p
-            LEFT JOIN lotes_paintflow l ON l.produto_id = p.id AND l.ativo = 1 AND l.qtd_atual > 0
+            INNER JOIN lotes_paintflow l ON l.produto_id = p.id AND l.ativo = 1 AND l.qtd_atual > 0
             WHERE p.ativo = 1
             GROUP BY p.id
+            HAVING estoque_atual > 0
             ORDER BY p.nome ASC
         ");
     }
 
     /**
-     * Itens em ruptura (estoque < estoque mínimo)
+     * Itens em ruptura: estoque abaixo do mínimo configurado (> 0)
+     * Exclui produtos com estoque_min = 0 (sem mínimo definido)
      */
     public function getRuptura(): array {
         return $this->query("
             SELECT p.*, IFNULL(SUM(l.qtd_atual), 0) AS estoque_atual
             FROM produtos_paintflow p
             LEFT JOIN lotes_paintflow l ON l.produto_id = p.id AND l.ativo = 1 AND l.qtd_atual > 0
-            WHERE p.ativo = 1
+            WHERE p.ativo = 1 AND p.estoque_min > 0
             GROUP BY p.id
-            HAVING estoque_atual <= p.estoque_min
+            HAVING estoque_atual < p.estoque_min
             ORDER BY estoque_atual ASC
+            LIMIT 100
         ");
     }
 

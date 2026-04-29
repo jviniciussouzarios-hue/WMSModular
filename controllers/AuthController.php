@@ -1,8 +1,9 @@
 <?php
 /**
- * Controller :: Auth (Login / Logout)
+ * Controller :: Auth (Login / Logout) — com CSRF e Rate Limiting
  */
 require_once __DIR__ . '/../models/Usuario.php';
+require_once __DIR__ . '/../core/SecurityHelper.php';
 
 class AuthController extends Controller {
 
@@ -16,6 +17,21 @@ class AuthController extends Controller {
             return;
         }
 
+        // ── Validar CSRF ──────────────────────────────────────────
+        $this->validateCsrf();
+
+        // ── Rate limiting por IP ──────────────────────────────────
+        $rateLimitKey = 'login_' . ($_SERVER['REMOTE_ADDR'] ?? '0.0.0.0');
+
+        if (SecurityHelper::isRateLimited($rateLimitKey)) {
+            $remaining = SecurityHelper::getRateLimitSecondsRemaining($rateLimitKey);
+            $minutes   = ceil($remaining / 60);
+            $this->flash('danger', "Muitas tentativas. Tente novamente em {$minutes} minuto(s).");
+            $this->redirect('/WMSModular/?page=login');
+            return;
+        }
+
+        // ── Validação básica ──────────────────────────────────────
         $login    = trim($_POST['login'] ?? '');
         $password = $_POST['senha'] ?? '';
 
@@ -25,24 +41,33 @@ class AuthController extends Controller {
             return;
         }
 
+        // ── Autenticação ──────────────────────────────────────────
         $userModel = new Usuario();
         $user = $userModel->findByLogin($login);
 
         if (!$user || !$userModel->verifyPassword($password, $user['senha_hash'])) {
+            SecurityHelper::recordFailedAttempt($rateLimitKey);
             $this->flash('danger', 'Usuário ou senha inválidos.');
             $this->redirect('/WMSModular/?page=login');
             return;
         }
 
-        // Sessão autenticada
+        // ── Login bem-sucedido ────────────────────────────────────
+        SecurityHelper::clearRateLimit($rateLimitKey);
+        session_regenerate_id(true); // previne session fixation
+
         $_SESSION['user_id']    = $user['id'];
         $_SESSION['user_nome']  = $user['nome_completo'];
         $_SESSION['user_login'] = $user['login'];
         $_SESSION['user_nivel'] = $user['nivel'];
 
+        // Regenerar CSRF após login
+        unset($_SESSION['csrf_token']);
+        SecurityHelper::generateCsrfToken();
+
         $this->audit('login', 'usuario', $user['id'], 'Login realizado com sucesso');
         $this->flash('success', 'Bem-vindo, ' . $user['nome_completo'] . '!');
-        $this->redirect('/WMSModular/?page=dashboard');
+        $this->redirect('/WMSModular/?page=home');
     }
 
     public function logout(): void {

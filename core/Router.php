@@ -13,7 +13,7 @@ class Router {
     public function dispatch(): void {
         session_start();
 
-        $page   = $_GET['page']   ?? 'dashboard';
+        $page   = $_GET['page']   ?? 'home';
         $action = $_GET['action'] ?? 'index';
         $action = preg_replace('/[^a-zA-Z0-9_]/', '', $action); // sanitize
 
@@ -26,9 +26,9 @@ class Router {
             exit;
         }
 
-        // Se logado e tentou acessar login → dashboard
+        // Se logado e tentou acessar login → home
         if (isset($_SESSION['user_id']) && $page === 'login') {
-            header('Location: /WMSModular/?page=dashboard');
+            header('Location: /WMSModular/?page=home');
             exit;
         }
 

@@ -9,6 +9,7 @@ $action = $isEdit ? '/WMSModular/?page=localizacoes&action=update' : '/WMSModula
     </div>
     <div class="card-body">
         <form method="POST" action="<?= $action ?>">
+            <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrf_token ?? '') ?>">
             <?php if ($isEdit): ?>
                 <input type="hidden" name="id" value="<?= $localizacao['id'] ?>">
             <?php endif; ?>
