@@ -23,15 +23,45 @@
         color: #0f172a;
     }
 
-    /* ── Canvas — fica ATRÁS de tudo ── */
-    #ballsCanvas {
+    /* ── Houdini PaintWorklet (Antigravity Mesh) ── */
+
+    /* @property MUST be top-level (not inside @supports) */
+    @property --animation-tick { syntax: '<number>'; inherits: false; initial-value: 0; }
+    @property --ring-radius { syntax: '<number>'; inherits: false; initial-value: 100; }
+    @property --ring-x { syntax: '<number>'; inherits: false; initial-value: 50; }
+    @property --ring-y { syntax: '<number>'; inherits: false; initial-value: 50; }
+    @property --ring-interactive { syntax: '<number>'; inherits: false; initial-value: 0; }
+
+    @keyframes ripple { 0% { --animation-tick: 0; } 100% { --animation-tick: 1; } }
+    @keyframes ring   { 0% { --ring-radius: 150; } 100% { --ring-radius: 250; } }
+
+    #welcome {
         position: fixed;
         inset: 0;
         width: 100%;
         height: 100%;
-        z-index: 0;           /* atrás de tudo */
-        pointer-events: none; /* nunca bloqueia cliques */
+        z-index: 0;
+        pointer-events: none;
         display: block;
+
+        /* Worklet params */
+        --ring-radius: 100;
+        --ring-thickness: 600;
+        --particle-count: 80;
+        --particle-rows: 25;
+        --particle-size: 2.5;
+        --particle-color: #3b82f6;
+        --particle-min-alpha: 0.1;
+        --particle-max-alpha: 1.0;
+        --seed: 200;
+
+        background-image: paint(ring-particles);
+        animation: ripple 6s linear infinite, ring 6s ease-in-out infinite alternate;
+        transition: --ring-x 3s ease, --ring-y 3s ease;
+    }
+
+    [data-theme="light"] #welcome {
+        --particle-color: #2563eb;
     }
 
     /* ── Topbar ── */
@@ -400,8 +430,8 @@
 </head>
 <body>
 
-    <!-- ░░ CANVAS — sempre atrás (z-index:0) ░░ -->
-    <canvas id="ballsCanvas" aria-hidden="true"></canvas>
+    <!-- ░░ Houdini Mesh — sempre atrás (z-index:0) ░░ -->
+    <div id="welcome" aria-hidden="true"></div>
 
     <!-- ░░ TOPBAR (z-index:20) ░░ -->
     <header id="homeTopbar">
@@ -483,7 +513,6 @@
     <div id="homeWm">© JRios <?= date('Y') ?></div>
 
     <!-- ░░ SCRIPTS ░░ -->
-    <script src="/WMSModular/public/js/FloatingBalls.js"></script>
     <script>
     (function () {
 
@@ -500,21 +529,27 @@
             applyTheme(cur === 'dark' ? 'light' : 'dark');
         });
 
-        /* ── Floating Balls ─────────────────────────────────── */
-        /* Aguarda carregamento da classe FloatingBalls */
-        document.addEventListener('DOMContentLoaded', function () {
-            if (typeof FloatingBalls !== 'undefined') {
-                new FloatingBalls('ballsCanvas', {
-                    ballCount  : 30,
-                    ballSizeMin: 5,
-                    ballSizeMax: 16,
-                    minAlpha   : 0.55,
-                    maxAlpha   : 0.90,
-                    connectDist: 190,
-                    speed      : 0.9,
-                });
-            }
-        });
+        /* ── Floating Balls (Houdini PaintWorklet) ──────────── */
+        if ('paintWorklet' in CSS) {
+            CSS.paintWorklet.addModule('/WMSModular/public/js/ringparticles.js');
+            
+            var isInteractive = false;
+            var $welcome = document.getElementById('welcome');
+            
+            document.addEventListener('pointermove', function(e) {
+                if (!isInteractive) { $welcome.classList.add('interactive'); isInteractive = true; }
+                $welcome.style.setProperty('--ring-x', (e.clientX / window.innerWidth) * 100);
+                $welcome.style.setProperty('--ring-y', (e.clientY / window.innerHeight) * 100);
+                $welcome.style.setProperty('--ring-interactive', 1);
+            });
+            
+            document.addEventListener('pointerleave', function(e) {
+                $welcome.classList.remove('interactive'); isInteractive = false;
+                $welcome.style.setProperty('--ring-x', 50);
+                $welcome.style.setProperty('--ring-y', 50);
+                $welcome.style.setProperty('--ring-interactive', 0);
+            });
+        }
 
         /* ── Flash auto-hide ────────────────────────────────── */
         document.addEventListener('DOMContentLoaded', function () {

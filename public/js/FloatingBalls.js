@@ -1,39 +1,34 @@
 /**
- * WMSModular :: Floating Balls
- * Canvas animation — sempre visível, efeito antigravidade no hover
- * v2.1 — corrigido renderização em light mode (sem borda/halo)
+ * WMSModular :: Floating Balls (Antigravity Houdini Ripple)
+ * Canvas animation — Malha invisível que se revela e pulsa como uma gota ao redor do mouse.
+ * Abordagem procedural (O(1) memória) para altíssima performance.
  */
 class FloatingBalls {
     constructor(canvasId = 'floatingBallsCanvas', options = {}) {
         this.canvas = document.getElementById(canvasId);
         if (!this.canvas) return;
         this.ctx = this.canvas.getContext('2d');
-        this.balls = [];
-        this.mouse = { x: window.innerWidth / 2, y: window.innerHeight / 2 };
-        this.lastFrameTime = 0;
-        this.targetFPS = 60;
+        
+        this.mouse = { x: -1000, y: -1000 };
+        this.targetMouse = { x: -1000, y: -1000 };
+        this.resizeTimeout = null;
 
+        // Configurações focadas na "bolha" de malha
         this.config = Object.assign({
-            ballCount:   28,
-            ballSizeMin: 5,
-            ballSizeMax: 16,
-            colorsDark:  ['#38bdf8', '#3b82f6', '#8b5cf6', '#ec4899', '#06b6d4', '#a78bfa', '#34d399'],
-            colorsLight: ['#1d6eb5', '#2563eb', '#7c3aed', '#db2777', '#0e7490', '#6d28d9', '#059669'],
-            speed:       1.0,
-            attraction:  0.035,
-            repelRadius: 150,
-            minAlpha:    0.55,
-            maxAlpha:    0.9,
-            connectDist: 180,
+            spacing: 18,           // Densidade da malha (distância entre pontos)
+            maxRadius: 280,        // Tamanho do raio da bolha ao redor do mouse
+            maxSize: 4.0,          // Tamanho máximo da bolinha no pico da onda
+            colorsDark:  ['#3b82f6', '#8b5cf6', '#ec4899', '#6366f1', '#a855f7'],
+            colorsLight: ['#2563eb', '#7c3aed', '#db2777', '#4f46e5', '#9333ea'],
+            rippleSpeed: 0.004,    // Velocidade da pulsação com o mouse parado
+            rippleFreq: 0.045      // Quantidade de "ondas" concêntricas
         }, options);
 
         this.setupCanvas();
         this.setupEventListeners();
-        this.createBalls();
-        this.animate();
+        requestAnimationFrame((t) => this.animate(t));
     }
 
-    /* ── Detecta tema atual ─────────────────────────────────── */
     isLightMode() {
         return document.documentElement.getAttribute('data-theme') === 'light';
     }
@@ -42,211 +37,122 @@ class FloatingBalls {
         return this.isLightMode() ? this.config.colorsLight : this.config.colorsDark;
     }
 
-    /* ── Converte hex → rgba string ─────────────────────────── */
-    static hexToRgba(hex, alpha) {
-        const r = parseInt(hex.slice(1, 3), 16);
-        const g = parseInt(hex.slice(3, 5), 16);
-        const b = parseInt(hex.slice(5, 7), 16);
-        return `rgba(${r},${g},${b},${alpha})`;
-    }
-
     setupCanvas() {
         const resize = () => {
             this.canvas.width  = window.innerWidth;
             this.canvas.height = window.innerHeight;
         };
         resize();
-        window.addEventListener('resize', resize);
+        window.addEventListener('resize', () => {
+            clearTimeout(this.resizeTimeout);
+            this.resizeTimeout = setTimeout(resize, 200);
+        });
     }
 
     setupEventListeners() {
-        document.addEventListener('mousemove', (e) => {
-            this.mouse.x = e.clientX;
-            this.mouse.y = e.clientY;
-        });
-        document.addEventListener('touchmove', (e) => {
-            const t = e.touches[0];
-            this.mouse.x = t.clientX;
-            this.mouse.y = t.clientY;
-        }, { passive: true });
+        const updateMouse = (e) => {
+            this.targetMouse.x = e.clientX || (e.touches && e.touches[0].clientX);
+            this.targetMouse.y = e.clientY || (e.touches && e.touches[0].clientY);
+        };
 
-        // Quando o tema muda, atualizar as cores das bolas
-        const observer = new MutationObserver(() => this.recolorBalls());
-        observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
-    }
-
-    createBalls() {
-        const colors = this.getColors();
-        for (let i = 0; i < this.config.ballCount; i++) {
-            const radius = this.config.ballSizeMin +
-                Math.random() * (this.config.ballSizeMax - this.config.ballSizeMin);
-            this.balls.push({
-                x:           Math.random() * this.canvas.width,
-                y:           Math.random() * this.canvas.height,
-                vx:          (Math.random() - 0.5) * this.config.speed * 2,
-                vy:          (Math.random() - 0.5) * this.config.speed * 2,
-                radius:      radius,
-                color:       colors[Math.floor(Math.random() * colors.length)],
-                alpha:       this.config.minAlpha + Math.random() * (this.config.maxAlpha - this.config.minAlpha),
-                targetAlpha: this.config.minAlpha + Math.random() * (this.config.maxAlpha - this.config.minAlpha),
-                pulseOffset: Math.random() * Math.PI * 2,
-                pulseSpeed:  0.0008 + Math.random() * 0.001,
-            });
-        }
-    }
-
-    recolorBalls() {
-        const colors = this.getColors();
-        this.balls.forEach(ball => {
-            ball.color = colors[Math.floor(Math.random() * colors.length)];
+        document.addEventListener('mousemove', updateMouse);
+        document.addEventListener('touchmove', updateMouse, { passive: true });
+        
+        // Esconde a bolha se o mouse sair da janela
+        document.addEventListener('mouseleave', () => {
+            this.targetMouse.x = -1000;
         });
     }
 
-    updateBalls(time) {
-        const { attraction, repelRadius, speed, minAlpha, maxAlpha } = this.config;
-
-        this.balls.forEach((ball) => {
-            const dx   = this.mouse.x - ball.x;
-            const dy   = this.mouse.y - ball.y;
-            const dist = Math.sqrt(dx * dx + dy * dy);
-
-            if (dist < repelRadius && dist > 0) {
-                const force = (repelRadius - dist) / repelRadius;
-                ball.vx -= (dx / dist) * force * attraction * 4;
-                ball.vy -= (dy / dist) * force * attraction * 4;
-                ball.targetAlpha = maxAlpha;
-            } else if (dist < repelRadius * 3 && dist > 0) {
-                ball.vx += (dx / dist) * attraction * 0.2;
-                ball.vy += (dy / dist) * attraction * 0.2;
-                ball.targetAlpha = minAlpha + (maxAlpha - minAlpha) * 0.7;
-            } else {
-                ball.targetAlpha = minAlpha + Math.abs(Math.sin(time * ball.pulseSpeed + ball.pulseOffset)) * (maxAlpha - minAlpha);
-            }
-
-            ball.alpha += (ball.targetAlpha - ball.alpha) * 0.06;
-
-            ball.vx *= 0.975;
-            ball.vy *= 0.975;
-
-            const minV = 0.25;
-            if (Math.abs(ball.vx) < minV) ball.vx += (Math.random() - 0.5) * 0.3;
-            if (Math.abs(ball.vy) < minV) ball.vy += (Math.random() - 0.5) * 0.3;
-
-            const maxV = speed * 5;
-            const curV = Math.hypot(ball.vx, ball.vy);
-            if (curV > maxV) {
-                ball.vx = (ball.vx / curV) * maxV;
-                ball.vy = (ball.vy / curV) * maxV;
-            }
-
-            ball.x += ball.vx;
-            ball.y += ball.vy;
-
-            if (ball.x - ball.radius < 0)                  { ball.vx =  Math.abs(ball.vx); ball.x = ball.radius; }
-            if (ball.x + ball.radius > this.canvas.width)   { ball.vx = -Math.abs(ball.vx); ball.x = this.canvas.width  - ball.radius; }
-            if (ball.y - ball.radius < 0)                   { ball.vy =  Math.abs(ball.vy); ball.y = ball.radius; }
-            if (ball.y + ball.radius > this.canvas.height)  { ball.vy = -Math.abs(ball.vy); ball.y = this.canvas.height - ball.radius; }
-        });
+    // Hash pseudo-aleatório rápido para manter a cor do ponto consistente na grade
+    getGridColor(ix, iy, colors) {
+        const seed = ix * 1337 + iy * 31337;
+        const rand = Math.abs(Math.sin(seed) * 43758.5453) % 1;
+        return colors[Math.floor(rand * colors.length)];
     }
 
-    drawBalls() {
-        const ctx      = this.ctx;
-        const light    = this.isLightMode();
-
+    animate(time) {
+        const ctx = this.ctx;
         ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
 
-        // ── Conexões entre bolas próximas ────────────────────
-        for (let i = 0; i < this.balls.length; i++) {
-            for (let j = i + 1; j < this.balls.length; j++) {
-                const a = this.balls[i], b = this.balls[j];
-                const dist = Math.hypot(a.x - b.x, a.y - b.y);
-                if (dist < this.config.connectDist) {
-                    const lineAlpha = (1 - dist / this.config.connectDist) *
-                                      (light ? 0.18 : 0.22) *
-                                      Math.min(a.alpha, b.alpha);
-                    ctx.save();
-                    ctx.globalAlpha = lineAlpha;
-                    ctx.strokeStyle = a.color;
-                    ctx.lineWidth   = light ? 0.8 : 1;
-                    ctx.beginPath();
-                    ctx.moveTo(a.x, a.y);
-                    ctx.lineTo(b.x, b.y);
-                    ctx.stroke();
-                    ctx.restore();
-                }
+        // Suavização do movimento do mouse
+        if (this.targetMouse.x !== -1000) {
+            if (this.mouse.x === -1000) {
+                this.mouse.x = this.targetMouse.x;
+                this.mouse.y = this.targetMouse.y;
+            } else {
+                this.mouse.x += (this.targetMouse.x - this.mouse.x) * 0.15;
+                this.mouse.y += (this.targetMouse.y - this.mouse.y) * 0.15;
             }
+        } else {
+            this.mouse.x = -1000;
         }
 
-        // ── Bolas ────────────────────────────────────────────
-        this.balls.forEach((ball) => {
-            ctx.save();
+        // Se o mouse estiver fora, não desenha nada (tela limpa)
+        if (this.mouse.x !== -1000) {
+            const { spacing, maxRadius, maxSize, rippleSpeed, rippleFreq } = this.config;
+            const colors = this.getColors();
+            const isLight = this.isLightMode();
+            
+            // Define o grid apenas na área ao redor do mouse (Bounding Box)
+            const startX = Math.floor((this.mouse.x - maxRadius) / spacing) * spacing;
+            const startY = Math.floor((this.mouse.y - maxRadius) / spacing) * spacing;
+            const endX = Math.ceil((this.mouse.x + maxRadius) / spacing) * spacing;
+            const endY = Math.ceil((this.mouse.y + maxRadius) / spacing) * spacing;
 
-            const hex = ball.color;
+            for (let x = startX; x <= endX; x += spacing) {
+                for (let y = startY; y <= endY; y += spacing) {
+                    
+                    const dx = x - this.mouse.x;
+                    const dy = y - this.mouse.y;
+                    const dist = Math.sqrt(dx * dx + dy * dy);
 
-            if (!light) {
-                // DARK MODE: glow externo com gradiente
-                // Halo exterior — usa rgba para evitar artefato
-                ctx.globalAlpha = ball.alpha * 0.3;
-                const glow = ctx.createRadialGradient(ball.x, ball.y, 0, ball.x, ball.y, ball.radius * 3);
-                glow.addColorStop(0,   FloatingBalls.hexToRgba(hex, 1));
-                glow.addColorStop(0.5, FloatingBalls.hexToRgba(hex, 0.3));
-                glow.addColorStop(1,   FloatingBalls.hexToRgba(hex, 0));
-                ctx.fillStyle = glow;
-                ctx.beginPath();
-                ctx.arc(ball.x, ball.y, ball.radius * 3, 0, Math.PI * 2);
-                ctx.fill();
+                    // Corta pontos fora do raio circular
+                    if (dist > maxRadius) continue;
 
-                // Glow médio
-                ctx.globalAlpha = ball.alpha * 0.55;
-                const mid = ctx.createRadialGradient(ball.x, ball.y, 0, ball.x, ball.y, ball.radius * 1.8);
-                mid.addColorStop(0,   FloatingBalls.hexToRgba(hex, 1));
-                mid.addColorStop(1,   FloatingBalls.hexToRgba(hex, 0));
-                ctx.fillStyle = mid;
-                ctx.beginPath();
-                ctx.arc(ball.x, ball.y, ball.radius * 1.8, 0, Math.PI * 2);
-                ctx.fill();
-            } else {
-                // LIGHT MODE: sombra suave — sem gradiente transparente que cria borda
-                ctx.shadowColor  = hex;
-                ctx.shadowBlur   = ball.radius * 2.5;
-                ctx.globalAlpha  = ball.alpha * 0.5;
+                    // Distância normalizada (0 no mouse, 1 na borda)
+                    const nd = dist / maxRadius;
+
+                    // Envelope: Centro muito pequeno -> Aumenta -> Cai rapidamente na borda (gota d'água)
+                    let env = 0;
+                    if (nd < 0.75) {
+                        env = 0.1 + 0.9 * Math.pow(nd / 0.75, 1.8);
+                    } else {
+                        env = (1 - nd) / 0.25;
+                    }
+
+                    // Onda concêntrica (pulsação animada ao longo do tempo)
+                    const phase = dist * rippleFreq - time * rippleSpeed;
+                    const pulse = 0.5 + 0.5 * Math.sin(phase); // Varia de 0 a 1 suavemente
+
+                    // Tamanho e opacidade finais do ponto
+                    const size = maxSize * env * (0.4 + 0.6 * pulse);
+                    const alpha = env * (0.3 + 0.7 * pulse);
+
+                    // Pula renderização de pontos praticamente invisíveis para ganhar performance
+                    if (size < 0.2 || alpha < 0.02) continue;
+
+                    // Efeito 3D Tilt: Pontos mais fortes são levemente empurrados para longe do centro
+                    const pushAngle = Math.atan2(dy, dx);
+                    const pushForce = env * pulse * 8; // Desloca até 8px
+                    
+                    const drawX = x + Math.cos(pushAngle) * pushForce;
+                    const drawY = y + Math.sin(pushAngle) * pushForce;
+
+                    // Cor do ponto (consistente com base na sua posição x,y na malha)
+                    const color = this.getGridColor(x / spacing, y / spacing, colors);
+
+                    // Renderização estritamente flat (sem sombras) para evitar artefatos em Light Mode
+                    ctx.globalAlpha = isLight ? alpha * 0.8 : alpha;
+                    ctx.fillStyle = color;
+                    
+                    ctx.beginPath();
+                    ctx.arc(drawX, drawY, size, 0, Math.PI * 2);
+                    ctx.fill();
+                }
             }
-
-            // Núcleo sólido
-            ctx.globalAlpha = ball.alpha * (light ? 0.75 : 1);
-            ctx.shadowBlur  = light ? ball.radius * 1.5 : 0;
-            ctx.shadowColor = light ? hex : 'transparent';
-            ctx.fillStyle   = hex;
-            ctx.beginPath();
-            ctx.arc(ball.x, ball.y, ball.radius, 0, Math.PI * 2);
-            ctx.fill();
-
-            // Reflexo interno (especular) — só no dark
-            if (!light) {
-                ctx.globalAlpha = ball.alpha * 0.5;
-                ctx.fillStyle   = 'rgba(255,255,255,0.8)';
-                ctx.beginPath();
-                ctx.arc(
-                    ball.x - ball.radius * 0.3,
-                    ball.y - ball.radius * 0.3,
-                    ball.radius * 0.3,
-                    0, Math.PI * 2
-                );
-                ctx.fill();
-            }
-
-            ctx.restore();
-        });
-    }
-
-    animate(time = 0) {
-        const delta        = time - this.lastFrameTime;
-        const frameDuration = 1000 / this.targetFPS;
-
-        if (delta >= frameDuration) {
-            this.updateBalls(time);
-            this.drawBalls();
-            this.lastFrameTime = time;
+            
+            ctx.globalAlpha = 1;
         }
 
         requestAnimationFrame((t) => this.animate(t));
