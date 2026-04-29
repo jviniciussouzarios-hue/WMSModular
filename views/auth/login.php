@@ -5,17 +5,17 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Login — WMSModular</title>
     <meta name="description" content="WMSModular — Sistema de Gestão de Armazém">
-    <link rel="stylesheet" href="/WMSModular/public/css/app.css">
+    <link rel="stylesheet" href="/WMSModular/public/css/app.css?v=<?= time() ?>">
 
     <style>
     html, body {
         margin: 0; padding: 0;
         min-height: 100vh;
-        background: #060a13;
+        background: var(--bg-deep, #0f172a);
         font-family: 'Inter', system-ui, sans-serif;
         overflow: hidden;
     }
-    [data-theme="light"] body { background: #f0f4ff; }
+    [data-theme="light"] body { background: var(--bg-deep, #dde3ef); }
 
     /* Canvas — z-index 0, nunca bloqueia */
     #loginCanvas {

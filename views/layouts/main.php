@@ -34,7 +34,7 @@ foreach ($areasConfig['areas'] as $areaId => $area) {
     <title><?= htmlspecialchars($pageTitle ?? 'WMSModular') ?> — WMSModular</title>
     <meta name="description" content="WMSModular — Sistema de Gestão de Armazém Enterprise">
     <meta name="csrf-token" content="<?= htmlspecialchars($csrfToken) ?>">
-    <link rel="stylesheet" href="/WMSModular/public/css/app.css">
+    <link rel="stylesheet" href="/WMSModular/public/css/app.css?v=<?= time() ?>">
 </head>
 <body>
 
@@ -48,8 +48,8 @@ foreach ($areasConfig['areas'] as $areaId => $area) {
             <div class="sidebar-brand-actions">
                 <button class="theme-toggle" id="themeToggle"
                         title="Alternar tema" aria-label="Alternar tema">
-                    <span class="theme-icon-dark">🌙</span>
-                    <span class="theme-icon-light">☀️</span>
+                    <span class="material-symbols-outlined theme-icon-dark">dark_mode</span>
+                    <span class="material-symbols-outlined theme-icon-light">light_mode</span>
                 </button>
             </div>
         </div>
@@ -89,13 +89,13 @@ foreach ($areasConfig['areas'] as $areaId => $area) {
                 <a href="/WMSModular/?page=home"
                    class="global-item <?= ($currentPage === 'home') ? 'active' : '' ?>"
                    id="global-home">
-                    <span class="nav-icon">🏠</span> Tela Inicial
+                    <span class="nav-icon"><span class="material-symbols-outlined">home</span></span> Tela Inicial
                 </a>
                 <?php if ($userRank >= 3): ?>
                 <a href="/WMSModular/?page=usuarios&action=index"
                    class="global-item <?= ($currentPage === 'usuarios') ? 'active' : '' ?>"
                    id="global-usuarios">
-                    <span class="nav-icon">👤</span> Usuários
+                    <span class="nav-icon"><span class="material-symbols-outlined">group</span></span> Usuários
                 </a>
                 <?php endif; ?>
             </nav>
@@ -121,16 +121,16 @@ foreach ($areasConfig['areas'] as $areaId => $area) {
         <!-- TOPBAR -->
         <header class="topbar">
             <div class="topbar-left">
-                <button class="topbar-btn" id="sidebarToggle" aria-label="Menu" aria-expanded="true">☰</button>
+                <button class="topbar-btn" id="sidebarToggle" aria-label="Menu" aria-expanded="true"><span class="material-symbols-outlined">menu</span></button>
                 <h2 class="topbar-title"><?= htmlspecialchars($pageTitle ?? 'Dashboard') ?></h2>
             </div>
             <div class="topbar-right">
                 <span class="topbar-breadcrumb"><?= date('d/m/Y H:i') ?></span>
                 <!-- Logout: ID para JS listener, sem onclick inline -->
                 <a href="/WMSModular/?page=auth&action=logout"
-                   class="topbar-btn topbar-logout"
-                   id="topbarLogout"
-                   title="Sair do sistema">⏻</a>
+                   class="topbar-btn text-danger"
+                   id="btnLogout"
+                   title="Sair do sistema"><span class="material-symbols-outlined">logout</span></a>
             </div>
         </header>
 
