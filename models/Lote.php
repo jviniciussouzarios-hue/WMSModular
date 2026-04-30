@@ -57,6 +57,37 @@ class Lote extends Model {
     }
 
     /**
+     * Lotes com paginação (LIMIT/OFFSET)
+     */
+    public function getComProdutoPaginated(int $limit, int $offset): array {
+        return $this->query(
+            "SELECT l.*, p.nome AS produto_nome, p.sku, p.unidade, p.categoria,
+                    DATEDIFF(l.validade, CURDATE()) AS dias_restantes,
+                    (l.qtd_atual * l.valor_compra) AS valor_total_lote,
+                    (l.qtd_atual - l.qtd_empenho - l.qtd_reserva) AS saldo_disponivel,
+                    loc.filial AS loc_filial, loc.armazem AS loc_armazem,
+                    loc.tipo AS loc_tipo, loc.rua AS loc_rua,
+                    loc.prateleira AS loc_prateleira, loc.posicao AS loc_posicao
+             FROM {$this->table} l
+             INNER JOIN produtos_paintflow p ON p.id = l.produto_id
+             LEFT JOIN localizacoes_paintflow loc ON loc.id = l.localizacao_id
+             WHERE l.ativo = 1 AND l.qtd_atual > 0
+             ORDER BY l.validade ASC
+             LIMIT ? OFFSET ?",
+            [$limit, $offset]
+        );
+    }
+
+    /**
+     * Conta total de lotes ativos com saldo > 0
+     */
+    public function countAtivos(): int {
+        return (int) $this->scalar(
+            "SELECT COUNT(*) FROM {$this->table} WHERE ativo = 1 AND qtd_atual > 0"
+        );
+    }
+
+    /**
      * Lotes vencendo nos próximos N dias
      * Ignora datas sentinela (validade >= 2090-01-01 = sem validade real)
      */

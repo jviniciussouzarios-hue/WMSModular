@@ -9,11 +9,22 @@ class ProdutoController extends Controller {
 
     public function index(): void {
         $this->requireAuth();
-        $model = new Produto();
-        $produtos = $model->getEstoqueConsolidado();
+
+        $page   = max(1, (int)($_GET['pg'] ?? 1));
+        $limit  = 100;
+        $offset = ($page - 1) * $limit;
+
+        $model     = new Produto();
+        $produtos  = $model->getEstoqueConsolidadoPaginated($limit, $offset);
+        $total     = $model->countEstoqueConsolidado();
+        $totalPages = (int) ceil($total / $limit);
+
         $this->render('produtos/index', [
-            'produtos'  => $produtos,
-            'pageTitle' => 'Produtos',
+            'produtos'   => $produtos,
+            'page'       => $page,
+            'totalPages' => $totalPages,
+            'total'      => $total,
+            'pageTitle'  => 'Produtos',
         ]);
     }
 

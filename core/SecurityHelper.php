@@ -104,6 +104,65 @@ class SecurityHelper {
     }
 
     // =====================================================
+    // API RATE LIMITING (100 req/min por sessão)
+    // =====================================================
+
+    /**
+     * Verifica rate limit geral de API (requests por minuto)
+     * Retorna true se o limite foi excedido (bloquear)
+     *
+     * @param int $maxRequests  Máximo de requisições permitidas na janela
+     * @param int $windowSecs   Janela de tempo em segundos
+     * @return bool             true = limite excedido, bloquear
+     */
+    public static function checkApiRateLimit(int $maxRequests = 100, int $windowSecs = 60): bool {
+        $now = time();
+        $key = 'api_rl';
+
+        if (!isset($_SESSION[$key])) {
+            $_SESSION[$key] = ['timestamps' => [], 'blocked_until' => 0];
+        }
+
+        $data = &$_SESSION[$key];
+
+        // Se bloqueado, verifica se o período expirou
+        if ($data['blocked_until'] > $now) {
+            return true;
+        }
+
+        // Remove timestamps fora da janela
+        $cutoff = $now - $windowSecs;
+        $data['timestamps'] = array_values(
+            array_filter($data['timestamps'], fn(int $ts) => $ts > $cutoff)
+        );
+
+        // Registra timestamp atual
+        $data['timestamps'][] = $now;
+
+        // Verifica se excedeu o limite
+        if (count($data['timestamps']) > $maxRequests) {
+            $data['blocked_until'] = $now + $windowSecs;
+            return true;
+        }
+
+        return false;
+    }
+
+    /**
+     * Responde com 429 (Too Many Requests) se o rate limit foi excedido
+     */
+    public static function enforceApiRateLimit(int $maxRequests = 100, int $windowSecs = 60): void {
+        if (self::checkApiRateLimit($maxRequests, $windowSecs)) {
+            http_response_code(429);
+            header('Retry-After: ' . $windowSecs);
+            die(json_encode([
+                'error' => 'Muitas requisições. Tente novamente em ' . $windowSecs . ' segundos.',
+                'retry_after' => $windowSecs,
+            ], JSON_UNESCAPED_UNICODE));
+        }
+    }
+
+    // =====================================================
     // SANITIZAÇÃO DE AUDIT LOG
     // =====================================================
 

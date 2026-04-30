@@ -12,6 +12,7 @@ class Controller {
         require_once __DIR__ . '/../config/database.php';
         $this->db = getDB();
         SecurityHelper::setSecurityHeaders();
+        SecurityHelper::enforceApiRateLimit(100, 60);
     }
 
     /**

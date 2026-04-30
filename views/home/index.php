@@ -510,7 +510,7 @@
             </button>
             <a href="/WMSModular/?page=auth&action=logout"
                class="top-logout neu-raised-sm"
-               onclick="return confirm('Sair do sistema?')">
+               id="btnLogoutHome">
                 <span class="material-symbols-outlined">logout</span> Sair
             </a>
         </div>

@@ -11,11 +11,22 @@ class LoteController extends Controller {
 
     public function index(): void {
         $this->requireAuth();
-        $model = new Lote();
-        $lotes = $model->getComProduto();
+
+        $page   = max(1, (int)($_GET['pg'] ?? 1));
+        $limit  = 100;
+        $offset = ($page - 1) * $limit;
+
+        $model      = new Lote();
+        $lotes      = $model->getComProdutoPaginated($limit, $offset);
+        $total      = $model->countAtivos();
+        $totalPages = (int) ceil($total / $limit);
+
         $this->render('lotes/index', [
-            'lotes'     => $lotes,
-            'pageTitle' => 'Lotes',
+            'lotes'      => $lotes,
+            'page'       => $page,
+            'totalPages' => $totalPages,
+            'total'      => $total,
+            'pageTitle'  => 'Lotes',
         ]);
     }
 

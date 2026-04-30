@@ -9,10 +9,21 @@ class LocalizacaoController extends Controller {
 
     public function index(): void {
         $this->requireAuth();
-        $model = new Localizacao();
-        $localizacoes = $model->getAtivas();
+
+        $page   = max(1, (int)($_GET['pg'] ?? 1));
+        $limit  = 100;
+        $offset = ($page - 1) * $limit;
+
+        $model        = new Localizacao();
+        $localizacoes = $model->getAtivasPaginated($limit, $offset);
+        $total        = $model->countAtivas();
+        $totalPages   = (int) ceil($total / $limit);
+
         $this->render('localizacoes/index', [
             'localizacoes' => $localizacoes,
+            'page'         => $page,
+            'totalPages'   => $totalPages,
+            'total'        => $total,
             'pageTitle'    => 'Localizações',
         ]);
     }

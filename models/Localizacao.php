@@ -40,6 +40,37 @@ class Localizacao extends Model {
     }
 
     /**
+     * Localizações ativas com paginação (LIMIT/OFFSET)
+     */
+    public function getAtivasPaginated(int $limit, int $offset): array {
+        return $this->query(
+            "SELECT loc.*,
+                    IFNULL(ocp.qtd_lotes, 0) AS qtd_lotes,
+                    IFNULL(ocp.qtd_total, 0) AS qtd_total
+             FROM {$this->table} loc
+             LEFT JOIN (
+                 SELECT localizacao_id,
+                        COUNT(*) AS qtd_lotes,
+                        SUM(qtd_atual) AS qtd_total
+                 FROM lotes_paintflow
+                 WHERE ativo = 1 AND qtd_atual > 0 AND localizacao_id IS NOT NULL
+                 GROUP BY localizacao_id
+             ) ocp ON ocp.localizacao_id = loc.id
+             WHERE loc.ativo = 1
+             ORDER BY loc.filial, loc.armazem, loc.tipo, loc.rua, loc.prateleira, loc.posicao
+             LIMIT ? OFFSET ?",
+            [$limit, $offset]
+        );
+    }
+
+    /**
+     * Conta total de localizações ativas
+     */
+    public function countAtivas(): int {
+        return $this->count('ativo = 1');
+    }
+
+    /**
      * Todas localizações ativas para select/dropdown
      */
     public function getParaSelect(): array {

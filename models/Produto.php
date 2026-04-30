@@ -43,6 +43,42 @@ class Produto extends Model {
     }
 
     /**
+     * Estoque consolidado com paginação (LIMIT/OFFSET)
+     */
+    public function getEstoqueConsolidadoPaginated(int $limit, int $offset): array {
+        return $this->query("
+            SELECT p.*,
+                   IFNULL(SUM(l.qtd_atual), 0)              AS estoque_atual,
+                   IFNULL(SUM(l.qtd_atual * l.valor_compra), 0) AS valor_estoque,
+                   MIN(CASE WHEN l.validade < '2090-01-01' THEN l.validade ELSE NULL END) AS proxima_validade
+            FROM produtos_paintflow p
+            INNER JOIN lotes_paintflow l ON l.produto_id = p.id AND l.ativo = 1 AND l.qtd_atual > 0
+            WHERE p.ativo = 1
+            GROUP BY p.id
+            HAVING estoque_atual > 0
+            ORDER BY p.nome ASC
+            LIMIT ? OFFSET ?
+        ", [$limit, $offset]);
+    }
+
+    /**
+     * Conta o total de produtos com estoque consolidado > 0
+     */
+    public function countEstoqueConsolidado(): int {
+        $row = $this->queryOne("
+            SELECT COUNT(*) AS total FROM (
+                SELECT p.id
+                FROM produtos_paintflow p
+                INNER JOIN lotes_paintflow l ON l.produto_id = p.id AND l.ativo = 1 AND l.qtd_atual > 0
+                WHERE p.ativo = 1
+                GROUP BY p.id
+                HAVING SUM(l.qtd_atual) > 0
+            ) sub
+        ");
+        return (int)($row['total'] ?? 0);
+    }
+
+    /**
      * Itens em ruptura: estoque abaixo do mínimo configurado (> 0)
      * Exclui produtos com estoque_min = 0 (sem mínimo definido)
      */

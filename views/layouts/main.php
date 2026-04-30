@@ -66,17 +66,17 @@ foreach ($areasConfig['areas'] as $areaId => $area) {
 
         <!-- Submenu da Área -->
         <div class="submenu-container">
-            <nav class="submenu-items" aria-label="Itens da área">
+            <nav class="sidebar-nav" aria-label="Itens da área">
                 <?php foreach ($activeArea['items'] as $item):
                     $isActive = ($currentPage === $item['page'] && $currentAction === $item['action']);
                     $href = "/WMSModular/?page={$item['page']}&action={$item['action']}";
                 ?>
                 <a href="<?= htmlspecialchars($href) ?>"
-                   class="submenu-item <?= $isActive ? 'active' : '' ?>"
+                   class="nav-item <?= $isActive ? 'active' : '' ?>"
                    id="<?= htmlspecialchars($item['id']) ?>"
                    aria-current="<?= $isActive ? 'page' : 'false' ?>">
-                    <span class="submenu-item-icon"><?= $item['icon'] ?></span>
-                    <span class="submenu-item-label"><?= htmlspecialchars($item['label']) ?></span>
+                    <span class="nav-icon"><?= $item['icon'] ?></span>
+                    <span class="nav-label"><?= htmlspecialchars($item['label']) ?></span>
                 </a>
                 <?php endforeach; ?>
             </nav>
@@ -85,15 +85,15 @@ foreach ($areasConfig['areas'] as $areaId => $area) {
         <!-- Navegação Global (sem logout aqui) -->
         <div class="global-menu-section">
             <p class="sidebar-section-label">Navegação</p>
-            <nav aria-label="Menu global">
+            <nav class="sidebar-nav" aria-label="Menu global">
                 <a href="/WMSModular/?page=home"
-                   class="global-item <?= ($currentPage === 'home') ? 'active' : '' ?>"
+                   class="nav-item <?= ($currentPage === 'home') ? 'active' : '' ?>"
                    id="global-home">
                     <span class="nav-icon"><span class="material-symbols-outlined">home</span></span> Tela Inicial
                 </a>
                 <?php if ($userRank >= 3): ?>
                 <a href="/WMSModular/?page=usuarios&action=index"
-                   class="global-item <?= ($currentPage === 'usuarios') ? 'active' : '' ?>"
+                   class="nav-item <?= ($currentPage === 'usuarios') ? 'active' : '' ?>"
                    id="global-usuarios">
                     <span class="nav-icon"><span class="material-symbols-outlined">group</span></span> Usuários
                 </a>
@@ -126,6 +126,7 @@ foreach ($areasConfig['areas'] as $areaId => $area) {
             </div>
             <div class="topbar-right">
                 <span class="topbar-breadcrumb"><?= date('d/m/Y H:i') ?></span>
+
                 <!-- Logout: ID para JS listener, sem onclick inline -->
                 <a href="/WMSModular/?page=auth&action=logout"
                    class="topbar-btn text-danger"

@@ -276,18 +276,42 @@ class DonutChart {
         const total = this.data.reduce((s, d) => s + d.value, 0) || 1;
         const gap = 0.02; // Small gap between slices
 
+        // Minimum angle for tiny slices (at least 2% visible)
+        const minAngle = Math.PI * 2 * 0.02;
+
+        // Calculate angles with minimum enforcement
+        let rawAngles = this.data.map(item => (item.value / total) * Math.PI * 2);
+        let totalRaw = rawAngles.reduce((s, a) => s + a, 0);
+        let angles = rawAngles.map(a => {
+            if (a > 0 && a < minAngle) return minAngle;
+            return a;
+        });
+        // Normalize so they still sum to 2π
+        let totalAdj = angles.reduce((s, a) => s + a, 0);
+        if (totalAdj > 0) {
+            const scale = (Math.PI * 2) / totalAdj;
+            angles = angles.map(a => a * scale);
+        }
+
         let startAngle = -Math.PI / 2;
 
-        this.data.forEach((item) => {
-            const sliceAngle = (item.value / total) * Math.PI * 2 * progress;
+        this.data.forEach((item, idx) => {
+            const sliceAngle = angles[idx] * progress;
             if (sliceAngle < 0.001) return;
 
             const actualStart = startAngle + gap / 2;
             const actualEnd = startAngle + sliceAngle - gap / 2;
 
+            // Offset small slices outward for visual emphasis
+            const pct = item.value / total;
+            const explode = (pct < 0.05 && pct > 0) ? 4 : 0;
+            const midAngle = (actualStart + actualEnd) / 2;
+            const offsetX = explode * Math.cos(midAngle);
+            const offsetY = explode * Math.sin(midAngle);
+
             c.beginPath();
-            c.arc(cx, cy, radius, actualStart, actualEnd);
-            c.arc(cx, cy, inner, actualEnd, actualStart, true);
+            c.arc(cx + offsetX, cy + offsetY, radius, actualStart, actualEnd);
+            c.arc(cx + offsetX, cy + offsetY, inner, actualEnd, actualStart, true);
             c.closePath();
             c.fillStyle = item.color;
             c.fill();
@@ -306,10 +330,12 @@ class DonutChart {
         c.fillStyle = innerGrad;
         c.fill();
 
-        // Inner circle (donut hole) — match card background
+        // Inner circle (donut hole) — detect theme from card background
+        const isDark = document.documentElement.getAttribute('data-theme') !== 'light';
+        const holeFill = isDark ? '#1a2540' : '#e8edf7';
         c.beginPath();
         c.arc(cx, cy, inner, 0, Math.PI * 2);
-        c.fillStyle = '#111827';
+        c.fillStyle = holeFill;
         c.fill();
 
         // Center text
@@ -317,7 +343,7 @@ class DonutChart {
             const textAlpha = Math.min((progress - 0.5) * 2, 1);
             c.globalAlpha = textAlpha;
 
-            c.fillStyle = '#f1f5f9';
+            c.fillStyle = isDark ? '#f1f5f9' : '#1e293b';
             c.font = `bold ${Math.round(size * 0.12)}px Inter, sans-serif`;
             c.textAlign = 'center';
             c.textBaseline = 'middle';

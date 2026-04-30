@@ -81,8 +81,8 @@ class FloatingBalls {
                 this.mouse.x = this.targetMouse.x;
                 this.mouse.y = this.targetMouse.y;
             } else {
-                this.mouse.x += (this.targetMouse.x - this.mouse.x) * 0.15;
-                this.mouse.y += (this.targetMouse.y - this.mouse.y) * 0.15;
+                this.mouse.x += (this.targetMouse.x - this.mouse.x) * 0.06;
+                this.mouse.y += (this.targetMouse.y - this.mouse.y) * 0.06;
             }
         } else {
             this.mouse.x = -1000;

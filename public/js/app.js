@@ -11,8 +11,11 @@ const ThemeManager = {
         const saved = localStorage.getItem(this.KEY) || 'dark';
         this.apply(saved, false);
 
+        // Bind both sidebar and topbar theme toggles
         const btn = document.getElementById('themeToggle');
+        const btn2 = document.getElementById('topbarThemeToggle');
         if (btn) btn.addEventListener('click', () => this.toggle());
+        if (btn2) btn2.addEventListener('click', () => this.toggle());
     },
 
     apply(theme, save = true) {
@@ -128,13 +131,24 @@ const SidebarManager = {
 
 // ========= Logout com confirm =========
 function initLogout() {
-    // Logout na topbar
-    const logoutBtn = document.getElementById('topbarLogout');
+    // Logout na topbar (dashboard)
+    const logoutBtn = document.getElementById('btnLogout');
     if (logoutBtn) {
         logoutBtn.addEventListener('click', (e) => {
             e.preventDefault();
             if (confirm('Tem certeza que deseja sair do sistema?')) {
                 window.location.href = logoutBtn.href;
+            }
+        });
+    }
+
+    // Logout na home
+    const logoutHome = document.getElementById('btnLogoutHome');
+    if (logoutHome) {
+        logoutHome.addEventListener('click', (e) => {
+            e.preventDefault();
+            if (confirm('Tem certeza que deseja sair do sistema?')) {
+                window.location.href = logoutHome.href;
             }
         });
     }
@@ -198,6 +212,14 @@ document.addEventListener('DOMContentLoaded', () => {
     document.querySelectorAll('[data-confirm]').forEach(el => {
         el.addEventListener('click', (e) => {
             if (!confirm(el.dataset.confirm || 'Confirma a exclusão?')) e.preventDefault();
+        });
+    });
+
+    // Button click feedback (visual sync)
+    document.querySelectorAll('.btn').forEach(btn => {
+        btn.addEventListener('click', function() {
+            this.classList.add('btn-clicked');
+            setTimeout(() => this.classList.remove('btn-clicked'), 400);
         });
     });
 

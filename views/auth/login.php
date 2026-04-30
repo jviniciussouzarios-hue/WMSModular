@@ -17,7 +17,16 @@
     }
     [data-theme="light"] body { background: var(--bg-deep, #dde3ef); }
 
-    /* Canvas — z-index 0, nunca bloqueia */
+    /* Houdini Ring Particles Canvas */
+    @property --animation-tick { syntax: '<number>'; inherits: false; initial-value: 0; }
+    @property --ring-radius    { syntax: '<number>'; inherits: false; initial-value: 100; }
+    @property --ring-x         { syntax: '<number>'; inherits: false; initial-value: 50; }
+    @property --ring-y         { syntax: '<number>'; inherits: false; initial-value: 50; }
+    @property --ring-interactive { syntax: '<number>'; inherits: false; initial-value: 0; }
+
+    @keyframes ripple { 0% { --animation-tick: 0; } 100% { --animation-tick: 1; } }
+    @keyframes ring   { 0% { --ring-radius: 120; } 100% { --ring-radius: 260; } }
+
     #loginCanvas {
         position: fixed;
         inset: 0;
@@ -25,6 +34,22 @@
         z-index: 0;
         pointer-events: none;
         display: block;
+        --ring-radius: 100;
+        --ring-thickness: 500;
+        --particle-count: 80;
+        --particle-rows: 25;
+        --particle-size: 2.5;
+        --particle-color: #3b82f6;
+        --particle-min-alpha: 0.08;
+        --particle-max-alpha: 0.9;
+        --seed: 42;
+        background-image: paint(ring-particles);
+        animation: ripple 6s linear infinite, ring 7s ease-in-out infinite alternate;
+        transition: --ring-x 2s ease, --ring-y 2s ease;
+    }
+    [data-theme="light"] #loginCanvas {
+        --particle-color: #2563eb;
+        --particle-max-alpha: 0.7;
     }
 
     /* Toggle de tema — canto superior direito */
@@ -67,21 +92,17 @@
 
     /* Card */
     #loginCard {
-        background: rgba(17, 24, 39, 0.88);
-        border: 1px solid rgba(30, 58, 95, 0.8);
+        background: var(--neu-surface);
         border-radius: 22px;
         padding: 44px 38px;
         width: 100%;
         max-width: 400px;
-        backdrop-filter: blur(20px);
-        -webkit-backdrop-filter: blur(20px);
-        box-shadow: 0 24px 80px rgba(0,0,0,0.5), 0 0 60px rgba(59,130,246,0.06);
+        box-shadow: var(--neu-raised);
         animation: cardFadeIn 0.5s cubic-bezier(0.4,0,0.2,1) both;
     }
     [data-theme="light"] #loginCard {
-        background: rgba(255,255,255,0.90);
-        border-color: rgba(199,217,240,0.9);
-        box-shadow: 0 12px 40px rgba(0,0,0,0.1);
+        background: var(--neu-surface);
+        box-shadow: var(--neu-raised);
     }
     @keyframes cardFadeIn {
         from { opacity: 0; transform: translateY(18px) scale(0.97); }
@@ -146,27 +167,21 @@
     .linput {
         width: 100%;
         padding: 11px 14px;
-        background: rgba(15,23,42,0.8);
-        border: 1px solid rgba(30,58,95,0.9);
+        background: var(--bg-input);
+        border: none;
+        box-shadow: var(--neu-inset);
         border-radius: 10px;
-        color: #f1f5f9;
+        color: var(--text-primary);
         font-family: inherit;
         font-size: 14px;
         outline: none;
-        transition: border-color 0.2s, box-shadow 0.2s;
+        transition: var(--transition-fast);
         box-sizing: border-box;
     }
-    [data-theme="light"] .linput {
-        background: #f8faff;
-        border-color: #c7d9f0;
-        color: #0f172a;
-    }
     .linput:focus {
-        border-color: #3b82f6;
-        box-shadow: 0 0 0 3px rgba(59,130,246,0.18);
+        box-shadow: var(--neu-inset), var(--shadow-glow);
     }
-    .linput::placeholder { color: #475569; }
-    [data-theme="light"] .linput::placeholder { color: #9ca3af; }
+    .linput::placeholder { color: var(--text-muted); }
 
     .pw-wrap { position: relative; }
     .pw-wrap .linput { padding-right: 42px; }
@@ -187,22 +202,30 @@
     .lbtn {
         width: 100%;
         padding: 12px;
-        background: #3b82f6;
+        background: var(--neu-surface);
+        box-shadow: var(--neu-raised-sm);
         border: none;
         border-radius: 10px;
-        color: #fff;
+        color: var(--accent);
         font-family: inherit;
         font-size: 15px;
         font-weight: 700;
         cursor: pointer;
         margin-top: 6px;
-        transition: all 0.2s;
+        transition: var(--transition-fast);
         display: flex;
         align-items: center;
         justify-content: center;
         gap: 8px;
     }
-    .lbtn:hover { background: #2563eb; transform: translateY(-1px); box-shadow: 0 4px 20px rgba(59,130,246,0.4); }
+    .lbtn:hover { 
+        transform: translateY(-2px); 
+        box-shadow: var(--neu-raised); 
+    }
+    .lbtn:active {
+        transform: translateY(1px);
+        box-shadow: var(--neu-inset);
+    }
     .lbtn:disabled { opacity: 0.65; cursor: not-allowed; transform: none; }
 
     .lspinner {
@@ -256,8 +279,9 @@
 </head>
 <body>
 
-    <!-- Canvas atrás de tudo (z:0) -->
-    <canvas id="loginCanvas" aria-hidden="true"></canvas>
+
+    <!-- Houdini Ring Particles (z:0) -->
+    <div id="loginCanvas" aria-hidden="true"></div>
 
     <!-- Toggle de tema (z:30) -->
     <button id="loginThemeBtn" aria-label="Alternar tema">
@@ -325,7 +349,6 @@
     <!-- Watermark -->
     <div id="loginWm">© JRios</div>
 
-    <script src="/WMSModular/public/js/FloatingBalls.js"></script>
     <script>
     (function () {
 
@@ -340,21 +363,6 @@
         document.getElementById('loginThemeBtn').addEventListener('click', function () {
             var cur = document.documentElement.getAttribute('data-theme');
             applyTheme(cur === 'dark' ? 'light' : 'dark');
-        });
-
-        /* ── Floating Balls ──────────────────────────────── */
-        document.addEventListener('DOMContentLoaded', function () {
-            if (typeof FloatingBalls !== 'undefined') {
-                new FloatingBalls('loginCanvas', {
-                    ballCount  : 28,
-                    ballSizeMin: 5,
-                    ballSizeMax: 15,
-                    minAlpha   : 0.55,
-                    maxAlpha   : 0.90,
-                    connectDist: 170,
-                    speed      : 1.0,
-                });
-            }
         });
 
         /* ── Mostrar/ocultar senha ───────────────────────── */
@@ -385,6 +393,27 @@
             }
         });
 
+    }());
+    </script>
+
+    <!-- Houdini Ring Particles Worklet -->
+    <script>
+    (function() {
+        if ('paintWorklet' in CSS) {
+            CSS.paintWorklet.addModule('/WMSModular/public/js/ringparticles.js');
+
+            var $canvas = document.getElementById('loginCanvas');
+            document.addEventListener('pointermove', function(e) {
+                $canvas.style.setProperty('--ring-x', (e.clientX / window.innerWidth)  * 100);
+                $canvas.style.setProperty('--ring-y', (e.clientY / window.innerHeight) * 100);
+                $canvas.style.setProperty('--ring-interactive', 1);
+            });
+            document.addEventListener('pointerleave', function() {
+                $canvas.style.setProperty('--ring-x', 50);
+                $canvas.style.setProperty('--ring-y', 50);
+                $canvas.style.setProperty('--ring-interactive', 0);
+            });
+        }
     }());
     </script>
 
