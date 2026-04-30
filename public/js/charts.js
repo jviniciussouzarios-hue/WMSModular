@@ -156,15 +156,20 @@ class BarChart {
                 }
             }
 
-            // X labels
-            c.fillStyle = '#94a3b8';
-            c.font = '11px Inter, sans-serif';
-            c.textAlign = 'center';
-            c.textBaseline = 'top';
-            const labelX = hasDual
-                ? p.left + i * groupWidth + gap + barWidth + 3
-                : p.left + i * groupWidth + groupWidth / 2;
-            c.fillText(labels[i] || '', labelX, p.top + chartH + 8);
+            // X labels - Evitar overlap
+            const minLabelWidth = 45;
+            const labelSkip = Math.max(1, Math.ceil(minLabelWidth / groupWidth));
+            
+            if (i % labelSkip === 0 || i === vals.length - 1) {
+                c.fillStyle = '#94a3b8';
+                c.font = '11px Inter, sans-serif';
+                c.textAlign = 'center';
+                c.textBaseline = 'top';
+                const labelX = hasDual
+                    ? p.left + i * groupWidth + gap + barWidth + 3
+                    : p.left + i * groupWidth + groupWidth / 2;
+                c.fillText(labels[i] || '', labelX, p.top + chartH + 8);
+            }
         });
 
         // Line overlay
@@ -343,11 +348,16 @@ class DonutChart {
             const textAlpha = Math.min((progress - 0.5) * 2, 1);
             c.globalAlpha = textAlpha;
 
+            const cText = this.options.centerText || '';
+            let fSize = Math.round(size * 0.12);
+            if (cText.length > 8) fSize = Math.round(size * 0.105);
+            if (cText.length > 10) fSize = Math.round(size * 0.085);
+
             c.fillStyle = isDark ? '#f1f5f9' : '#1e293b';
-            c.font = `bold ${Math.round(size * 0.12)}px Inter, sans-serif`;
+            c.font = `bold ${fSize}px Inter, sans-serif`;
             c.textAlign = 'center';
             c.textBaseline = 'middle';
-            c.fillText(this.options.centerText || '', cx, cy - 6);
+            c.fillText(cText, cx, cy - 6);
 
             c.font = `${Math.round(size * 0.07)}px Inter, sans-serif`;
             c.fillStyle = '#64748b';

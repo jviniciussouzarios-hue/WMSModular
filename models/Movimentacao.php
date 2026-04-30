@@ -33,4 +33,28 @@ class Movimentacao extends Model {
             [$meses]
         );
     }
+    public function getConsumoFiltrado(string $de, string $ate, string $drill = 'auto'): array {
+        $diferenca = (strtotime($ate) - strtotime($de)) / (60 * 60 * 24);
+        
+        if ($drill === 'year') {
+            $formato = '%Y';
+        } elseif ($drill === 'month') {
+            $formato = '%Y-%m';
+        } elseif ($drill === 'day') {
+            $formato = '%Y-%m-%d';
+        } else {
+            $formato = $diferenca > 90 ? '%Y-%m' : '%Y-%m-%d';
+        }
+        
+        return $this->query(
+            "SELECT DATE_FORMAT(criado_em, '{$formato}') AS mes,
+                    SUM(CASE WHEN tipo = 'E' THEN quantidade ELSE 0 END) AS entradas,
+                    SUM(CASE WHEN tipo = 'S' THEN quantidade ELSE 0 END) AS saidas
+             FROM {$this->table}
+             WHERE DATE(criado_em) >= ? AND DATE(criado_em) <= ?
+             GROUP BY mes
+             ORDER BY mes ASC",
+            [$de, $ate]
+        );
+    }
 }

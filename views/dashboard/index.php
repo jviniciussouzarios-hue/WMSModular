@@ -23,6 +23,7 @@ $isHoje = ($filtro_de === $hoje && $filtro_ate === $hoje);
         <span class="filter-bar-label">📅 Período</span>
         <form method="GET" action="/WMSModular/" class="filter-form" id="filterForm">
             <input type="hidden" name="page" value="dashboard">
+            <input type="hidden" name="drill_level" id="drill_level" value="<?= htmlspecialchars($drill_level ?? 'auto') ?>">
             <div class="filter-dates">
                 <div class="filter-field">
                     <label for="filtro_de">De</label>
@@ -34,6 +35,9 @@ $isHoje = ($filtro_de === $hoje && $filtro_ate === $hoje);
                 </div>
                 <button type="submit" class="btn btn-primary btn-sm" id="btnFiltrar">
                     🔍 Filtrar
+                </button>
+                <button type="button" class="btn btn-secondary btn-sm" id="btnFiltrarHoje2">
+                    Hoje
                 </button>
             </div>
         </form>
@@ -130,6 +134,14 @@ $isHoje = ($filtro_de === $hoje && $filtro_ate === $hoje);
         <div class="card-header">
             <div class="card-title">📊 Movimentação ao Longo do Tempo</div>
             <div class="card-header-legend">
+                <div style="display:inline-flex; gap: 4px; margin-right: 16px;">
+                    <button type="button" class="btn btn-sm btn-secondary" onclick="doDrill('up')" title="Drill Up (Agrupar mais)" style="padding: 2px 6px;">
+                        <span class="material-symbols-outlined" style="font-size:16px;">arrow_upward</span>
+                    </button>
+                    <button type="button" class="btn btn-sm btn-secondary" onclick="doDrill('down')" title="Drill Down (Detalhar mais)" style="padding: 2px 6px;">
+                        <span class="material-symbols-outlined" style="font-size:16px;">arrow_downward</span>
+                    </button>
+                </div>
                 <span class="legend-dot" style="background:#3b82f6;"></span> Entradas
                 <span class="legend-dot" style="background:#ef4444; margin-left:12px;"></span> Saídas
             </div>
@@ -423,8 +435,19 @@ document.addEventListener('DOMContentLoaded', () => {
     const consumo = <?= json_encode($consumoMensal) ?>;
     const meses = ['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
     const labels = consumo.map(c => {
-        const m = parseInt(c.mes.split('-')[1]);
-        return meses[m - 1] || c.mes;
+        const parts = c.mes.split('-');
+        if (parts.length === 3) {
+            // Formato DD/MM para agrupamento diário
+            return parts[2] + '/' + parts[1];
+        } else if (parts.length === 2) {
+            // Formato MMM/YY para agrupamento mensal
+            const m = parseInt(parts[1]);
+            const y = parts[0].slice(2);
+            return (meses[m - 1] || parts[1]) + '/' + y;
+        } else {
+            // Formato YYYY para agrupamento anual
+            return parts[0];
+        }
     });
 
     if (document.getElementById('chartConsumo')) {
@@ -448,8 +471,17 @@ document.addEventListener('DOMContentLoaded', () => {
             color: cores[i % cores.length]
         }));
 
+        let cText = '';
+        if (total >= 1000000) {
+            cText = 'R$ ' + FMT.numero((total / 1000000).toFixed(1)) + 'M';
+        } else if (total >= 1000) {
+            cText = 'R$ ' + FMT.numero((total / 1000).toFixed(0)) + 'K';
+        } else {
+            cText = FMT.moeda(total);
+        }
+
         new DonutChart('chartDonut', donutData, {
-            centerText: 'R$ ' + (total / 1000).toFixed(0) + 'K',
+            centerText: cText,
             centerSub: 'Valor Total'
         });
 
@@ -483,8 +515,12 @@ document.addEventListener('DOMContentLoaded', () => {
         } else {
             de.setDate(de.getDate() - (days - 1));
         }
-        inputDe.value = de.toISOString().slice(0, 10);
-        inputAte.value = hoje.toISOString().slice(0, 10);
+        
+        const localHoje = new Date(hoje.getTime() - (hoje.getTimezoneOffset() * 60000)).toISOString().slice(0, 10);
+        const localDe = new Date(de.getTime() - (de.getTimezoneOffset() * 60000)).toISOString().slice(0, 10);
+        
+        inputDe.value = localDe;
+        inputAte.value = localHoje;
         form.submit();
     }
 
@@ -498,5 +534,36 @@ document.addEventListener('DOMContentLoaded', () => {
             else if (range === 'all') setRange('all');
         });
     });
+
+    const btnFiltrarHoje2 = document.getElementById('btnFiltrarHoje2');
+    if (btnFiltrarHoje2) {
+        btnFiltrarHoje2.addEventListener('click', () => setRange('hoje'));
+    }
+
+    // ===== Drill Logic =====
+    let actualLevel = '<?= $drill_level ?? 'auto' ?>';
+    if (actualLevel === 'auto') {
+        const diffDays = (new Date(inputAte.value) - new Date(inputDe.value)) / (1000 * 60 * 60 * 24);
+        actualLevel = diffDays > 90 ? 'month' : 'day';
+    }
+
+    window.doDrill = function(direction) {
+        let newLevel = actualLevel;
+        if (direction === 'up') {
+            if (actualLevel === 'day') newLevel = 'month';
+            else if (actualLevel === 'month') newLevel = 'year';
+        } else if (direction === 'down') {
+            if (actualLevel === 'year') newLevel = 'month';
+            else if (actualLevel === 'month') newLevel = 'day';
+        }
+        
+        if (newLevel !== actualLevel) {
+            const inputDrill = document.getElementById('drill_level');
+            if (inputDrill) {
+                inputDrill.value = newLevel;
+                document.getElementById('filterForm').submit();
+            }
+        }
+    };
 });
 </script>

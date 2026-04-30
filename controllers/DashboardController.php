@@ -18,6 +18,7 @@ class DashboardController extends Controller {
         $ate  = $_GET['ate'] ?? $hoje;
         $de  = preg_match('/^\d{4}-\d{2}-\d{2}$/', $de)  ? $de  : $hoje;
         $ate = preg_match('/^\d{4}-\d{2}-\d{2}$/', $ate) ? $ate : $hoje;
+        $drillLevel = $_GET['drill_level'] ?? 'auto';
 
         // Filtro de alerta de vencimento
         $alertaMap = [
@@ -46,7 +47,7 @@ class DashboardController extends Controller {
             'alertasVenc'     => $dash->getAlertasVencimento(),
             'ultimasMov'      => $dash->getUltimasMovimentacoes(15, $de, $ate),
             'movResumo'       => $dash->getMovResumo($de, $ate),
-            'consumoMensal'   => $movModel->getConsumoMensal(12),
+            'consumoMensal'   => $movModel->getConsumoFiltrado($de, $ate, $drillLevel),
             'produtosRuptura' => $prodModel->getRuptura(),
             'lotesVencendo'   => $loteModel->getVencendoEmRange($alertaDias),
             'lotesVencidos'   => $loteModel->getVencidos(),
@@ -54,6 +55,7 @@ class DashboardController extends Controller {
             'filtro_de'       => $de,
             'filtro_ate'      => $ate,
             'alerta_periodo'  => $alertaPeriodo,
+            'drill_level'     => $drillLevel,
         ];
 
         $this->render('dashboard/index', $data);

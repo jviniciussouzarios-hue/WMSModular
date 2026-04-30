@@ -11,15 +11,27 @@ const ThemeManager = {
         const saved = localStorage.getItem(this.KEY) || 'dark';
         this.apply(saved, false);
 
-        // Bind both sidebar and topbar theme toggles
-        const btn = document.getElementById('themeToggle');
-        const btn2 = document.getElementById('topbarThemeToggle');
-        if (btn) btn.addEventListener('click', () => this.toggle());
-        if (btn2) btn2.addEventListener('click', () => this.toggle());
+        // Bind all custom theme toggles
+        const btns = document.querySelectorAll('.theme-toggle');
+        btns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.documentElement.classList.add('is-animating');
+                this.toggle();
+            });
+        });
     },
 
     apply(theme, save = true) {
         document.documentElement.setAttribute('data-theme', theme);
+        
+        // Atualiza estado aria dos botões
+        const isDarkMode = (theme === 'dark');
+        const btns = document.querySelectorAll('.theme-toggle');
+        btns.forEach(btn => {
+            btn.setAttribute('aria-checked', isDarkMode.toString());
+            btn.setAttribute('aria-label', isDarkMode ? 'Alternar para tema claro' : 'Alternar para tema escuro');
+        });
+
         if (save) localStorage.setItem(this.KEY, theme);
     },
 
@@ -129,48 +141,11 @@ const SidebarManager = {
     },
 };
 
-// ========= Logout com confirm =========
-function initLogout() {
-    // Logout na topbar (dashboard)
-    const logoutBtn = document.getElementById('btnLogout');
-    if (logoutBtn) {
-        logoutBtn.addEventListener('click', (e) => {
-            e.preventDefault();
-            if (confirm('Tem certeza que deseja sair do sistema?')) {
-                window.location.href = logoutBtn.href;
-            }
-        });
-    }
 
-    // Logout na home
-    const logoutHome = document.getElementById('btnLogoutHome');
-    if (logoutHome) {
-        logoutHome.addEventListener('click', (e) => {
-            e.preventDefault();
-            if (confirm('Tem certeza que deseja sair do sistema?')) {
-                window.location.href = logoutHome.href;
-            }
-        });
-    }
-
-    // Logout no sidebar (se existir)
-    const logoutSide = document.getElementById('global-logout');
-    if (logoutSide) {
-        logoutSide.addEventListener('click', (e) => {
-            e.preventDefault();
-            if (confirm('Tem certeza que deseja sair do sistema?')) {
-                window.location.href = logoutSide.href;
-            }
-        });
-    }
-}
-
-// ========= DOMContentLoaded =========
 document.addEventListener('DOMContentLoaded', () => {
 
     ThemeManager.init();
     SidebarManager.init();
-    initLogout();
 
     // Flash auto-hide
     const flash = document.querySelector('.flash-message');
