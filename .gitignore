@@ -21,3 +21,10 @@ Thumbs.db
 # PHP
 vendor/
 composer.lock
+
+# Generated demo files and imports (may contain operational data)
+examples/generated/
+import_kardex*.sql
+__pycache__/
+*.py[cod]
+.venv/

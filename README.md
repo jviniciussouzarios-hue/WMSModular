@@ -1,211 +1,135 @@
-# WMSModular — Warehouse Management System
+# WMSModular
 
-Sistema de gerenciamento de armazéns (WMS) desenvolvido em PHP 8.2+ com arquitetura MVC, interface **Enterprise Dark** e dados reais integrados via Kardex ALMOX.
+**Gestão modular de armazéns com inteligência operacional, foco em FEFO e controle de perecibilidade.**
 
----
+[![Licença MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+[![PHP](https://img.shields.io/badge/PHP-8.2%2B-777BB4)](https://www.php.net/)
+[![Python](https://img.shields.io/badge/Python-3-3776AB)](requirements.txt)
 
-## 🚀 Stack Técnica
+[English documentation](README.en.md) · [Roadmap](ROADMAP.md) · [Contribuição](CONTRIBUTING.md) · [Segurança](SECURITY.md)
 
-| Camada | Tecnologia |
-|---|---|
-| **Backend** | PHP 8.2+ — MVC customizado (sem framework) |
-| **Banco de Dados** | MySQL 8.0 — PDO, transações, FK com CASCADE |
-| **Frontend** | HTML5 + Vanilla JS + CSS3 (Design System próprio) |
-| **Gráficos** | HTML5 Canvas (BarChart, DonutChart nativos) |
-| **Importação** | Python 3 + openpyxl (script `importar_kardex.py`) |
-| **Segurança** | Sessões PHP, Bcrypt, CSRF tokens, audit log |
+## Visão do projeto
 
----
+WMSModular é um Warehouse Management System (WMS) brasileiro, desenvolvido a partir de desafios reais da logística e voltado à gestão por lote, endereçamento, rastreabilidade e planejamento de estoque. A proposta é tornar recursos normalmente associados a soluções empresariais mais acessíveis e adaptáveis para pequenas e médias operações, desenvolvedores e estudantes.
 
-## 📦 Estrutura do Projeto
+O projeto é uma base autohospedável em evolução, com código aberto e sem dependência de serviços comerciais para seu núcleo. A visão de longo prazo é permitir que operações brasileiras e latino-americanas adaptem um WMS às próprias necessidades, com transparência e colaboração.
 
-```
-WMSModular/
-├── config/                  # Configuração de banco e ambiente
-├── controllers/             # Controllers MVC (Lote, Produto, Dashboard...)
-├── core/                    # Base: Model, Controller, Router, DB, Security
-├── models/                  # Models com queries otimizadas
-├── views/                   # Views PHP (layouts, dashboard, lotes, produtos...)
-│   ├── layouts/             # Header, Sidebar, Topbar
-│   ├── dashboard/           # KPIs, gráficos, alertas
-│   ├── lotes/               # Tabela de lotes + Gantt de perecibilidade
-│   ├── produtos/            # CRUD de produtos
-│   ├── movimentacoes/       # Histórico de movimentações
-│   └── localizacoes/        # Endereços do armazém
-├── public/
-│   ├── css/app.css          # Design System completo (tokens, componentes, responsivo)
-│   └── js/app.js            # Sidebar, tema dark/light, FloatingBalls
-├── importar_kardex.py       # Importador real do KARDEX ALMOX.xlsx (v2.0)
-├── migration_paintflow.sql  # Schema base (tabelas, FK, índices)
-├── migration_historico_custo.sql  # Tabela de histórico mensal de custo
-├── migration_kardex_v2.sql  # Campos adicionais (dt_ultima_saida, etc.)
-├── KARDEX ALMOX.xlsx        # Fonte de dados real (118k linhas)
-├── .env                     # Credenciais (não versionado)
-└── index.php                # Entry point (router)
-```
+## Evidência de escala operacional
 
----
+O resultado histórico de importação documentado para o arquivo Kardex ALMOX (relatório de abril de 2026) demonstra a dimensão dos dados processados:
 
-## 🛠️ Instalação
-
-### 1. Configurar ambiente
-```bash
-# Copiar e editar credenciais
-cp .env.example .env
-```
-
-```env
-DB_HOST=localhost
-DB_NAME=invphp
-DB_USER=root
-DB_PASS=sua_senha
-```
-
-### 2. Criar o banco
-```bash
-mysql -u root -p invphp < migration_paintflow.sql
-mysql -u root -p invphp < migration_kardex_v2.sql
-mysql -u root -p invphp < migration_historico_custo.sql
-```
-
-### 3. Importar dados reais do Kardex
-```bash
-pip install openpyxl python-dateutil
-python importar_kardex.py "KARDEX ALMOX.xlsx"
-mysql -u root -p invphp -e "SOURCE import_kardex_real.sql"
-```
-
-### 4. Acessar
-```
-http://localhost/WMSModular/
-```
-
----
-
-## 📊 Dashboard — KPIs e Funcionalidades
-
-| Card | Descrição |
-|---|---|
-| 💰 **Valor em Estoque** | Total financeiro de todos os lotes com saldo > 0 |
-| ⚠️ **Valor em Risco** | Lotes vencendo em ≤ 30 dias (exclui datas sentinela) |
-| 📉 **Ruptura de Estoque** | % de SKUs abaixo do estoque mínimo configurado |
-| 📦 **Total em Estoque** | Unidades físicas disponíveis |
-| 📊 **Movimentação no Tempo** | Gráfico de barras — entradas vs saídas por mês |
-| 🎯 **Valor por Categoria** | Donut chart — distribuição financeira por categoria |
-
-### 🚨 Alertas Operacionais (novo)
-Filtro de período no card de alertas:
-
-| Filtro | Janela |
-|---|---|
-| **7d** | Próxima semana |
-| **30d** | Próximo mês |
-| **90d** | Trimestre |
-| **180d** | Semestre |
-| **365d** | 1 Ano |
-
-- Mini dashboard de contagens por janela (vencidos / semana / mês / trimestre / semestre / ano)
-- Exibe SKU + nome do produto em cada alerta
-- Alertas de ruptura apenas para produtos com `estoque_min > 0`
-
----
-
-## 🏷️ Lotes — Gestão de Shelf Life
-
-- **Tabela com scroll horizontal** — suporta muitas colunas sem quebrar layout
-- **Validade sentinela (2099)** exibe `—` em vez de data fictícia
-- **Shelf Life** exibe `—` para lotes sem validade real
-- Filtros: status, localização, validade
-- Ações: editar, soft-delete
-- Badge de empenho (🔒) e reserva (📌) por lote
-
-### 📅 Gantt de Perecibilidade (novo)
-Visualização Canvas do shelf life por produto com filtros de período:
-
-```
-[7 dias] [1 mês] [Trimestre] [Semestre] [1 Ano]  ⚠️ Incluir vencidos
-```
-
-- Cores por urgência: 🔴 Vencido → 🟠 ≤15d → 🟡 ≤30d → 🔵 ≤90d → 🟢 >90d
-- Tooltip interativo (SKU, lote, validade, dias restantes, valor)
-- Exclui automaticamente lotes com validade sentinela (2099)
-- LIMIT 500 para performance com grandes volumes
-
----
-
-## 📈 Histórico de Custo por Produto (novo)
-
-Tabela `historico_custo_paintflow` — 5 meses de evolução de custo e saldo:
-
-| Período | Colunas Origem (Kardex) |
-|---|---|
-| Mês atual (Abr/26) | `Saldo Atual` + `C Unitario` |
-| Mês -1 (Mar/26) | `Sld.Atu.2a M` + `Cus.Uni.2a M` |
-| Mês -2 (Fev/26) | `Sld.Atu.3a M` + `Cus.Uni.3a M` |
-| Mês -3 (Jan/26) | `Sld.Atu.4a M` + `Cus.Uni.4a M` |
-| Mês -4 (Dez/25) | `Sld.Atu.5a M` + `Cus.Uni.5a M` |
-
----
-
-## 🔄 Importador Kardex (v2.0)
-
-Script `importar_kardex.py` — processa 118k linhas do `KARDEX ALMOX.xlsx`:
-
-### Mapeamento de colunas
-| Col | Campo Kardex | Campo WMS |
-|---|---|---|
-| 1 | Produto (SKU) | `sku` |
-| 3 | Saldo Atual | `qtd_atual` |
-| 5 | C Unitario | `valor_compra` (custo real) |
-| 6–13 | 2a M a 5a M | `historico_custo_paintflow` |
-| 14 | Empenho | `qtd_empenho` |
-| 16 | DT.Ult.Saida | `dt_ultima_saida` + movimentação |
-| 17 | Qtd. Reserva | `qtd_reserva` |
-| 18 | Endereco | `localizacoes_paintflow.posicao` |
-| 29 | Status Sld | `status_saldo` |
-| 47 | Tp. Bloqueio | `tipo_bloqueio` |
-| 50 | Dt Movimento | `data_entrada` |
-
-### Resultado da importação (produção)
-| Métrica | Valor |
-|---|---|
+| Indicador documentado | Resultado |
+|---|---:|
+| Linhas do arquivo de origem | ~118.000 |
 | Produtos únicos | 11.787 |
 | Lotes com saldo | 11.836 |
-| Saldo total | 96.383.997 un |
+| Saldo físico total | 96.383.997 unidades |
 | Valor do estoque | R$ 41.286.762,83 |
-| Histórico mensal | 14.452 registros (5 meses) |
+| Registros históricos mensais (5 meses) | 14.452 |
 | Localizações | 53 |
 
----
+Esses valores representam uma importação histórica declarada no projeto, **não** números de usuários, downloads, instalações ativas, empresas atendidas ou benchmark de desempenho. Não foram reprocessados nesta atualização.
 
-## 🔒 Regras de Negócio
+## O que já existe
 
-### FEFO (First Expired, First Out)
-Saídas consomem sempre o lote com validade mais próxima entre os lotes **liberados** com saldo disponível.
+| Módulo | Funcionalidades |
+|---|---|
+| Dashboard | Valor de estoque, valor em risco, ruptura, total físico, entradas/saídas, distribuição por categoria |
+| Produtos e lotes | Cadastro, filtros, saldos, reservas, empenhos, bloqueios, validade, exclusão lógica |
+| FEFO | Priorização dos lotes liberados pela validade mais próxima, considerando saldo disponível |
+| Perecibilidade | Gantt interativo, alertas para 7, 30, 90, 180 e 365 dias e lotes vencidos |
+| Movimentações | Entradas, saídas e histórico operacional |
+| Localizações | Gestão de filial, armazém e endereço de armazenamento |
+| Kardex | Conversão XLSX em SQL, histórico de custo e saldo por mês |
+| Usuários | Níveis master e operador, sessões, bcrypt, CSRF e trilha de auditoria |
+| Interface | Tema claro/escuro, layout responsivo e gráficos em Canvas |
 
-### Filtro de Estoque Zero
-Nenhuma tela exibe produtos ou lotes com `qtd_atual = 0`. Isso é garantido em:
-- `getComProduto()` — `WHERE l.qtd_atual > 0`
-- `getEstoqueConsolidado()` — `HAVING estoque_atual > 0`
-- `getDadosGantt()` — `WHERE l.qtd_atual > 0`
-- `getVencendoEmRange()` — `WHERE l.qtd_atual > 0`
+![Arquitetura do WMSModular](docs/images/architecture.png)
 
-### Datas Sentinela
-Lotes sem validade real recebem `validade = 2099-12-31`. Todas as queries de alerta e Gantt excluem `validade >= 2090-01-01`, evitando falsos alertas.
+### Demonstração
 
-### Índices de Performance
-```sql
-idx_lote_saldo    (ativo, qtd_atual)
-idx_lote_validade (ativo, validade, qtd_atual)
-idx_prod_ativo    (ativo)
+![Exemplo de análise de perecibilidade com dados fictícios](docs/images/shelf-life-demo.png)
+
+A [prévia HTML do dashboard](docs/demo/index.html) utiliza o design do projeto e números **inteiramente fictícios**, sem autenticação ou backend. Para visualizar, clone/baixe o repositório e abra o arquivo no navegador. Ela é uma ilustração da interface, não uma captura da aplicação em execução.
+
+O exemplo de planilha fictícia pode ser reproduzido com o gerador em [scripts/generate_demo_kardex.py](scripts/generate_demo_kardex.py), sem reutilizar valores empresariais.
+
+## Arquitetura e tecnologias
+
+- PHP 8.2+ com MVC customizado (controllers, models e views).
+- Banco relacional MySQL-compatible via PDO, transações e chaves estrangeiras.
+- HTML5, CSS3, JavaScript Vanilla e Canvas.
+- Python 3, openpyxl e python-dateutil no importador.
+- Configuração por arquivo .env; não compartilhe credenciais reais.
+
+```mermaid
+flowchart LR
+    A["Operador / gestor"] --> B["Interface web"]
+    B --> C["Router PHP + Controllers"]
+    C --> D["Models e regras FEFO"]
+    D --> E[("Banco relacional")]
+    F["Kardex XLSX"] --> G["Importador Python"]
+    G --> H["SQL para revisão"]
+    H --> E
 ```
 
----
+## Instalação local
 
-## 🎨 Interface
+**Pré-requisitos:** PHP 8.2+ com PDO MySQL, Apache (ou servidor compatível configurado corretamente), Python 3 e banco MySQL-compatible. As migrações legadas usam cláusulas `ADD COLUMN IF NOT EXISTS`; utilize um banco que as suporte ou adapte o SQL antes da execução. A configuração integral PHP/banco ainda requer validação automatizada em ambiente limpo.
 
-- **Tema Dark/Light** com toggle — preferência salva em `localStorage`
-- **Sidebar colapsável** — `body.sidebar-collapsed` libera 100% da largura
-- **Responsivo** — sidebar vira overlay em mobile (`body.sidebar-open`)
-- **FloatingBalls** — animação Canvas na tela inicial (tema-aware)
-- **Watermark** — © JRios semi-transparente em todas as telas
+1. Clone o repositório e coloque-o no diretório servido pelo Apache em `/WMSModular/` (ex.: `htdocs/WMSModular` no XAMPP).
+2. Crie um banco vazio e um usuário dedicado com permissões adequadas para a instalação; copie `.env.example` para `.env` e informe o banco, usuário, senha e segredo aleatório.
+3. Execute em sequência, usando seu usuário e banco (o cliente solicitará a senha):
+
+   ```bash
+   mysql -u wms_user -p wms_demo < migration_paintflow.sql
+   mysql -u wms_user -p wms_demo < migration_kardex_v2.sql
+   mysql -u wms_user -p wms_demo < migration_historico_custo.sql
+   php scripts/create_admin.php
+   ```
+
+   Guarde a senha gerada pelo script de administrador. Uma instalação existente com admin ativo não é alterada por padrão; uma rotação deliberada exige `--rotate`.
+
+4. Abra `http://localhost/WMSModular/` e autentique-se.
+
+### Gerar dados sintéticos (recomendado)
+
+Use sempre um **banco de demonstração vazio e separado**.
+
+```bash
+python -m pip install -r requirements.txt
+python scripts/generate_demo_kardex.py
+python importar_kardex.py examples/generated/kardex_demo.xlsx --report-date 2026-12-01 --output examples/generated/demo_import.sql
+mysql -u wms_user -p wms_demo < examples/generated/demo_import.sql
+mysql -u wms_user -p wms_demo < examples/demo_shelf_life.sql
+```
+
+A última etapa adiciona datas de validade fictícias relativas à data atual, úteis para testar alertas e Gantt. A planilha gera oito produtos com saldo, doze lotes, três posições e quarenta registros históricos. O importador ignora uma linha de saldo zero sem reserva/empenho.
+
+Para dados próprios, passe o caminho do XLSX, a data de referência real do relatório e um arquivo de saída separado. Revise o SQL e faça backup antes de qualquer importação. O padrão de data histórico do importador continua abril de 2026, para compatibilidade com a base original.
+
+### Testes do importador
+
+```bash
+python -m unittest discover -s tests -v
+```
+
+Os testes verificam a geração da planilha, a conversão SQL, os períodos históricos e a proteção contra sobrescrever o arquivo de entrada. Eles **não** substituem testes integrados de banco, PHP, FEFO e autenticação.
+
+## Regras de negócio e limitações atuais
+
+- FEFO ordena lotes liberados pela validade; o saldo disponível desconta empenho e reserva. Testes transacionais e concorrência são prioridades do roadmap.
+- O importador utiliza `2099-12-31` quando não há validade real. O Gantt e os alertas excluem datas sentinela, evitando falsos vencimentos.
+- As telas de estoque exibem lotes com saldo positivo; produtos abaixo do mínimo definido podem gerar alertas.
+- O Gantt limita o retorno a 500 registros; precisa de testes adicionais com volumes elevados.
+- A última saída registrada no Kardex é uma evidência histórica de data, não uma quantidade real de saída.
+- As séries históricas ainda usam uma regra simplificada de custo ao consolidar diferentes armazéns. A avaliação da média ponderada correta está no roadmap.
+- ERP, previsão por IA e APIs externas estáveis são **objetivos futuros**, não recursos prontos.
+
+## Comunidade e licença
+
+Contribuições, problemas reproduzíveis e sugestões são bem-vindos. Consulte [CONTRIBUTING.md](CONTRIBUTING.md) e [ROADMAP.md](ROADMAP.md).
+
+O código e sua documentação são distribuídos sob a [licença MIT](LICENSE). O arquivo histórico `KARDEX ALMOX.xlsx` permanece no repositório com autorização para publicação informada pelo mantenedor; esta licença não concede automaticamente direitos sobre dados de terceiros. Para demonstrações, testes e compartilhamento, prefira os dados sintéticos.
+
+**Mantenedor:** Jose Vinicius de Souza Rios · Brasil.
