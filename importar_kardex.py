@@ -27,7 +27,7 @@ Uso:
   python importar_kardex.py "KARDEX ALMOX.xlsx"
 """
 
-import sys, os, re
+import argparse, sys, os, re
 from datetime import datetime, date
 from dateutil.relativedelta import relativedelta
 from pathlib import Path
@@ -47,7 +47,7 @@ except ImportError:
     HAS_DATEUTIL = False
     print("AVISO: pip install python-dateutil  (usado para calculo de meses)")
 
-INPUT_FILE  = sys.argv[1] if len(sys.argv) > 1 else "KARDEX ALMOX.xlsx"
+INPUT_FILE  = "KARDEX ALMOX.xlsx"
 OUTPUT_FILE = "import_kardex_real.sql"
 
 # Data-base do relatório (mês atual do Kardex = mes em que o arquivo foi gerado)
@@ -438,6 +438,18 @@ ORDER BY periodo DESC;
 
 # ── Main ─────────────────────────────────────────────────────
 def main():
+    global INPUT_FILE, OUTPUT_FILE, DATA_RELATORIO, PERIODOS
+    parser = argparse.ArgumentParser(description="Converte um Kardex em SQL para o WMSModular.")
+    parser.add_argument("input", nargs="?", default=INPUT_FILE)
+    parser.add_argument("--output", default=OUTPUT_FILE,
+                        help="Caminho do SQL gerado")
+    parser.add_argument("--report-date", type=date.fromisoformat, default=DATA_RELATORIO,
+                        help="Data de referencia do relatorio (AAAA-MM-DD)")
+    args = parser.parse_args()
+    INPUT_FILE, OUTPUT_FILE, DATA_RELATORIO = args.input, args.output, args.report_date
+    if Path(INPUT_FILE).resolve() == Path(OUTPUT_FILE).resolve():
+        parser.error("O arquivo de entrada e a saida devem ser diferentes.")
+    PERIODOS = {offset: mes_offset(DATA_RELATORIO, offset) for offset in range(5)}
     print("=" * 60)
     print("  WMSModular :: Importador KARDEX ALMOX  v2.0")
     print("=" * 60)
@@ -452,7 +464,7 @@ def main():
     gerar_sql(prods, locs, lotes, historico, saidas)
     print("\n" + "=" * 60)
     print("  Importar no banco:")
-    print('  & "C:\\xampp\\mysql\\bin\\mysql.exe" -u root "-pSaborDev1234" invphp -e "SOURCE C:/xampp/htdocs/WMSModular/import_kardex_real.sql"')
+    print(f'  mysql -u USUARIO -p BANCO < "{OUTPUT_FILE}"')
     print("=" * 60)
 
 if __name__ == "__main__":

@@ -109,11 +109,12 @@ CREATE TABLE IF NOT EXISTS `audit_log_paintflow` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- ============================================================
--- SEED: Usuario Master padrao
--- Login: admin | Senha: admin123 (Bcrypt)
+-- SEED: identidade reservada, desativada até configuração via CLI.
+-- Execute: php scripts/create_admin.php
+-- A identidade 1 é mantida para referências do importador e auditoria.
 -- ============================================================
-INSERT IGNORE INTO `usuarios_paintflow` (`id`, `login`, `senha_hash`, `nome_completo`, `nivel`)
-VALUES (1, 'admin', '$2y$10$kdHf5JF0rT94CUMsiK9m3Oz6BlwvWo2P2.MJPCL2qXTj8naARf.9u', 'Administrador Master', 'master');
+INSERT IGNORE INTO `usuarios_paintflow` (`id`, `login`, `senha_hash`, `nome_completo`, `nivel`, `ativo`)
+VALUES (1, 'admin', 'DISABLED_UNTIL_SETUP', 'Administrador Master', 'master', 0);
 
 -- ============================================================
 -- 8. Localizações de Armazém (Endereços configuráveis)
@@ -154,4 +155,3 @@ ALTER TABLE `produtos_paintflow`
   ADD COLUMN IF NOT EXISTS `fator_conversao_um2` DECIMAL(10,4) DEFAULT NULL AFTER `unidade_2`,
   ADD COLUMN IF NOT EXISTS `dt_ultimo_inventario` DATE DEFAULT NULL AFTER `ativo`,
   ADD COLUMN IF NOT EXISTS `dt_bloqueio_inventario` DATE DEFAULT NULL AFTER `dt_ultimo_inventario`;
-

@@ -2,7 +2,7 @@ Options -Indexes
 Options -ExecCGI
 
 # ── Bloquear acesso a arquivos sensíveis ──────────────────────
-<FilesMatch "(\.env|\.git|\.gitignore|composer\.(json|lock)|.*\.sql|.*\.log)$">
+<FilesMatch "(\.env|\.git|\.gitignore|composer\.(json|lock)|.*\.sql|.*\.log|.*\.xlsx|.*\.py|\.env\..*)$">
     Order allow,deny
     Deny from all
 </FilesMatch>
@@ -10,6 +10,9 @@ Options -ExecCGI
 # ── URL Rewriting ─────────────────────────────────────────────
 <IfModule mod_rewrite.c>
     RewriteEngine On
+
+    # Internal source and scripts are not public HTTP endpoints
+    RewriteRule ^(?:\.git|config|core|models|controllers|views|scripts|tests|examples)(?:/|$) - [F,L,NC]
 
     # HTTPS obrigatório em produção (descomente ao fazer deploy)
     # RewriteCond %{HTTPS} off
